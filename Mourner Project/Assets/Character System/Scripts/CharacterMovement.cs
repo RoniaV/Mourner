@@ -17,8 +17,8 @@ public class CharacterMovement : MonoBehaviour
     protected Vector3 movementDirection;
     protected float actualVelocity;
     protected float desiredVelocity;
-    private float dampVel = 0;
-    private float verticalVelocity;
+    protected float dampVel = 0;
+    protected float verticalVelocity;
 
     protected virtual void Awake()
     {

@@ -11,9 +11,6 @@ public class VisionChanger : MonoBehaviour
     public bool On { get; private set; }
 
     [SerializeField] Animator lightAnimator;
-    [SerializeField] float backTime = 3f;
-    [SerializeField] Camera enviromentCamera;
-    [SerializeField] string soulLayer = "Soul Light";
     [Header("Clip Space Settings")]
     [SerializeField] SetClipSpace clipSpace;
     [SerializeField] float lightOnRadious = 3.5f;
@@ -23,6 +20,12 @@ public class VisionChanger : MonoBehaviour
     {
         BellManager.OnBellRing += SetVision;
         BellManager.OnHandIn += BackToIdle;
+    }
+
+    void Start()
+    {
+        On = false;
+        BackToIdle();
     }
 
     void OnDisable()
@@ -38,13 +41,9 @@ public class VisionChanger : MonoBehaviour
             On = true;
             lightAnimator.SetBool("Ring", true);
             clipSpace.SetRadius(lightOnRadious);
-            //clipSpace.enabled = true;
-            //enviromentCamera.cullingMask |= 1 << LayerMask.NameToLayer(soulLayer);
+            
             OnTurnOn?.Invoke();
         }
-
-        //StopAllCoroutines();
-        //StartCoroutine(BackToIdleCoroutine());
     }
 
     private void BackToIdle()
@@ -54,16 +53,8 @@ public class VisionChanger : MonoBehaviour
             On = false;
             lightAnimator.SetBool("Ring", false);
             clipSpace.SetRadius(lightOffRadious);
-            //clipSpace.enabled = false;
-            //enviromentCamera.cullingMask &= ~(1 << LayerMask.NameToLayer(soulLayer));
+            
             OnTurnOff?.Invoke();
         }
-    }
-
-    private IEnumerator BackToIdleCoroutine()
-    {
-        yield return new WaitForSeconds(backTime);
-
-        BackToIdle();
     }
 }

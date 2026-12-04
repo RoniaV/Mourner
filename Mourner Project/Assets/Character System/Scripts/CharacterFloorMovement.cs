@@ -5,8 +5,10 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterGravitable))]
 public class CharacterFloorMovement : CharacterMovement
 {
+    [Header("Slope Settings")]
     [Tooltip("The maximum slope degree a character can walk")]
     [SerializeField] [Range(0, 90)] float maxSlope = 45f;
+    [SerializeField] float slopeFallVelocity = 1.5f;
 
     protected CharacterGravitable characterGravitable;
 
@@ -18,32 +20,78 @@ public class CharacterFloorMovement : CharacterMovement
 
     protected override void FixedUpdate()
     {
-        movementDirection = ProjectMovementOnGround(movementDirection);
+        RaycastHit groundHit = characterGravitable.GetGroundHit();
+        Vector3 movement = Vector3.zero;
 
-        Debug.DrawLine(transform.position, transform.position + (movementDirection * 2), Color.blue);
+        //If player is on valid slope...
+        if (IsOnSlope(groundHit) && characterGravitable.IsGrounded)
+        {
+            //Get projected movement direction
+            movementDirection = Vector3.ProjectOnPlane(movementDirection, groundHit.normal);
 
-        base.FixedUpdate();
+            //Draw debug line
+            Debug.DrawLine(transform.position, transform.position + (movementDirection.normalized * 2), Color.blue);
+
+            //Get smooth velocity
+            SetActualVelocity();
+
+            //... set actual movement based on direction and velocity
+            movement = movementDirection * actualVelocity * Time.fixedDeltaTime;
+            movement.y += verticalVelocity;
+        }
+        //... else if player is on a non valid slope...
+        else if(!IsOnSlope(groundHit) && characterGravitable.IsGrounded)
+        {
+            //Get projected movement direction
+            movementDirection = Vector3.ProjectOnPlane(Vector3.down, groundHit.normal);
+
+            //Draw debug line
+            Debug.DrawLine(transform.position, transform.position + (movementDirection.normalized * 2), Color.blue);
+
+            //Get smooth velocity
+            float goalVel = slopeFallVelocity * movementDirection.magnitude;
+            actualVelocity = Mathf.SmoothDamp(actualVelocity, goalVel, ref dampVel, smoothTime);
+
+            //... set actual movement based on direction and velocity
+            movement = movementDirection * actualVelocity * Time.fixedDeltaTime;
+            movement.y += verticalVelocity;
+        }
+        //... else...
+        else
+        {
+            //Draw debug line
+            Debug.DrawLine(transform.position, transform.position + (movementDirection.normalized * 2), Color.blue);
+
+            //Get smooth velocity
+            SetActualVelocity();
+
+            //... set actual movement based on direction and velocity
+            movement = movementDirection * actualVelocity * Time.fixedDeltaTime;
+            movement.y += verticalVelocity;
+        }
+
+        //Move character controller
+        charController.Move(movement);
     }
 
-    protected Vector3 ProjectMovementOnGround(Vector3 movement)
+    private Vector3 ProjectDirectionOnGround(Vector3 movement)
     {
         RaycastHit groundHit = characterGravitable.GetGroundHit();
 
         if (IsOnSlope(groundHit))
             return Vector3.ProjectOnPlane(movement, groundHit.normal);
-
         else
             return movement;
     }
 
-    protected bool IsOnSlope(RaycastHit groundHit)
+    private bool IsOnSlope(RaycastHit groundHit)
     {
         if (groundHit.collider != null)
         {
             //Check slope
             Vector3 localNormal = groundHit.normal.normalized;
             float angle = Vector3.Angle(Vector3.up, localNormal);
-            bool isOnValidSlope = angle < maxSlope && angle != 0;
+            bool isOnValidSlope = angle < maxSlope; //&& angle != 0;
 
             Debug.DrawRay(groundHit.transform.position, localNormal, Color.red);
             return isOnValidSlope;
@@ -53,5 +101,11 @@ public class CharacterFloorMovement : CharacterMovement
             //Debug.Log("Not grounded");
             return false;
         }
+    }
+
+    private void SetActualVelocity()
+    {
+        float goalVel = desiredVelocity * movementDirection.magnitude;
+        actualVelocity = Mathf.SmoothDamp(actualVelocity, goalVel, ref dampVel, smoothTime);
     }
 }
