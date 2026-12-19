@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Shares momentum decay, aiming and landing behavior between the jump and fall states.
+/// </summary>
 public class AirMovementState : State
 {
     protected AirMovementSettings movSettings;
@@ -46,9 +49,11 @@ public class AirMovementState : State
 
     public override void EnterState()
     {
+        // Subscribe for landing on entry and release the subscription on exit.
         characterGravitable.OnLanded += CharacterLanded;
 
         smoothInputValue = playerControls.Gameplay.Move.ReadValue<Vector2>();
+        // Take the initial travel direction from the motor on entering the air state.
         movDirection = characterFloorMovement.ActualVelocity.normalized;
 
         soundManager.StopFootstepSound();
@@ -80,6 +85,7 @@ public class AirMovementState : State
         //Vector3 fixedDir = camera.TransformDirection(new Vector3(smoothInputValue.x, 0, smoothInputValue.y));
         //movDirection = Vector3.SmoothDamp(movDirection, fixedDir, ref smoothDirVel, movSettings.Inertia);
 
+        // The active implementation damps the inherited direction instead of steering from fresh movement input.
         movDirection = Vector3.SmoothDamp(movDirection, Vector3.zero, ref smoothDirVel, movSettings.Inertia);
 
         // Set movement direction
@@ -126,6 +132,7 @@ public class AirMovementState : State
         characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
     }
 
+    // Clear the fall animation and let Idle re-evaluate movement and posture input on the next update.
     protected virtual void CharacterLanded()
     {
         if (characterFloorMovement.VerticalVelocity <= 0)

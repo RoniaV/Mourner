@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Holds the crouched pose when stationary and coordinates the capsule and Animator state on entry.
+/// </summary>
 public class CrouchIdle : State
 {
     private CrouchIdleSettings crouchIdleSettings;
@@ -35,6 +38,7 @@ public class CrouchIdle : State
     {
         Debug.Log("Enter Crouch Idle State");
 
+        // The capsule can already be crouched when returning from CrouchWalk.
         if (!characterCrouch.Crouched)
         {
             if (!characterCrouch.Crouch())
@@ -63,6 +67,7 @@ public class CrouchIdle : State
     {
         characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
 
+        // Stay crouched if the capsule cannot yet stand because of clearance or cooldown.
         if (!playerControls.Gameplay.Crouch.IsPressed() && characterCrouch.Crouch())
         {
             animator.SetBool("Crouch", false);

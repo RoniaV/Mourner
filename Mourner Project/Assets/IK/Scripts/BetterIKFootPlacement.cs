@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Fits humanoid feet to walkable surfaces through Animator IK and adjusts the model height within a local range.
+/// </summary>
 public class BetterIKFootPlacement : MonoBehaviour
 {
     [SerializeField] LayerMask walkableLayers;
@@ -32,6 +35,7 @@ public class BetterIKFootPlacement : MonoBehaviour
         anim = GetComponent<Animator>();
     }
 
+    // The Animator needs a humanoid avatar and an IK-enabled layer for this callback to drive the feet.
     void OnAnimatorIK(int layerIndex)
     {
         if (anim == null) return;
@@ -45,7 +49,7 @@ public class BetterIKFootPlacement : MonoBehaviour
         // Convert maxBodyHeight to world space
         float worldMaxBodyHeight = transform.root.position.y + maxBodyHeight;
 
-        // Determine the target body height based on the lowest foot desired position
+        // Use the latest cached foot targets to choose a body height within reach.
         float lowestFootY = Mathf.Min(leftDesiredPos.y, rightDesiredPos.y);
         //Debug.Log("Lowest Foot Y: " + lowestFootY);
 
@@ -77,6 +81,7 @@ public class BetterIKFootPlacement : MonoBehaviour
 
     private void UpdateFootIK(AvatarIKGoal goal, Transform foot, ref Vector3 desiredPos, ref float footVel)
     {
+        // Animation curves supply the default blend. Contact close to the animated foot forces full IK weight.
         float footWeight = anim.GetFloat($"IK{goal}Weight");
         RaycastHit hit;
 
@@ -92,6 +97,7 @@ public class BetterIKFootPlacement : MonoBehaviour
             anim.SetIKRotationWeight(goal, footWeight);
         }
 
+        // Probe from above the animated IK target to also find surfaces higher than the foot.
         Ray ray = new Ray(anim.GetIKPosition(goal) + Vector3.up * maxFootDistance, Vector3.down);
         Debug.DrawRay(ray.origin, ray.direction, Color.yellow);
 
@@ -103,6 +109,7 @@ public class BetterIKFootPlacement : MonoBehaviour
             anim.SetIKPosition(goal, desiredPos);
             //Debug.Log($"{goal} Smooth Pos: " + footSmoothPos);
 
+            // Use the contact normal as up and preserve the model forward direction along the surface.
             Vector3 forward = Vector3.ProjectOnPlane(transform.forward, hit.normal);
             anim.SetIKRotation(goal, Quaternion.LookRotation(forward, hit.normal));
         }

@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Publishes the reveal center, radius and toggle as shader globals for materials using the vision effect.
+/// </summary>
 [ExecuteAlways]
 public class SetClipSpace : MonoBehaviour
 {
@@ -9,6 +12,7 @@ public class SetClipSpace : MonoBehaviour
 
     private bool on = false;
 
+    // All consumers share the same globals. Multiple active publishers can overwrite each other.
     void OnEnable()
     {
         on = true;
@@ -35,6 +39,7 @@ public class SetClipSpace : MonoBehaviour
 #endif
     }
 
+    // Apply bell-driven radius changes immediately, including in player builds.
     public void SetRadius(float radius)
     {
         this.radius = radius;

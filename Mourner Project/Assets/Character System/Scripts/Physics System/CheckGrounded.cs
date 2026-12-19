@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Shares a sphere-based floor probe between movement components and caches the latest contact for slope calculations.
+/// </summary>
 public class CheckGrounded
 {
     private Transform groundPoint;
@@ -30,6 +33,7 @@ public class CheckGrounded
     {
         RaycastHit hit;
 
+        // Raise the sphere center by its radius so the lower edge starts at the character pivot.
         bool isGrounded = Physics.SphereCast(
             groundPoint.position + Vector3.up * sphereCastRadius,
             sphereCastRadius,
@@ -48,6 +52,7 @@ public class CheckGrounded
         return lastHit;
     }
 
+    // Visualizes an alternative box probe. The runtime grounded check uses the sphere probe.
     public void DrawBoxGizmos()
     {
         Gizmos.DrawWireSphere(groundPoint.position, range);

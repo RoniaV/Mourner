@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Coordinates the hand target, physical bell clapper, audio and events used by the vision mechanic.
+/// </summary>
 [RequireComponent(typeof(AudioSource))]
 public class BellManager : MonoBehaviour
 {
@@ -36,8 +39,10 @@ public class BellManager : MonoBehaviour
 
     void Start()
     {
+        // Use the scene-assigned hand goal as the center of the movement limits.
         originalHandPosition = handGoal.localPosition;
 
+        // Offset the clapper mass below its pivot to tune its swing.
         bellCyllinderRB.centerOfMass = new Vector3(0, -0.26f, 0);
         SetBellActive(false);
     }
@@ -56,13 +61,13 @@ public class BellManager : MonoBehaviour
     {
         if (handOut)
         {
-            //Get local position
+            // Treat the cached input as a rate of movement in the hand target parent space.
             Vector3 handLocalPosition = handGoal.localPosition;
             handLocalPosition.x += handDirection.x * movementSensitivity * Time.deltaTime;
             handLocalPosition.y += handDirection.y * movementSensitivity * Time.deltaTime;
             handLocalPosition.z += handDirection.z * movementSensitivity * Time.deltaTime;
 
-            //Clamp the positon
+            // Constrain the hand around its starting pose, with a tighter range on Y and Z.
             handLocalPosition.x = 
                 Mathf.Clamp(handLocalPosition.x, originalHandPosition.x - maxHandMovement, originalHandPosition.x + maxHandMovement);
 
@@ -103,6 +108,7 @@ public class BellManager : MonoBehaviour
 
     public void SetBellActive(bool active)
     {
+        // Free the clapper to respond to physics while ringing. Reparent it to the bell when it is inactive.
         if (active)
         {
             bellCyllinderRB.isKinematic = false;
@@ -116,6 +122,7 @@ public class BellManager : MonoBehaviour
         }
     }
 
+    // Map vertical aim input to both depth and height of the hand goal.
     public void MoveHand(Vector2 direction)
     {
         if(!handOut) return;
@@ -131,6 +138,7 @@ public class BellManager : MonoBehaviour
         audioSource.clip = bellSounds[randomIndex];
         audioSource.Play();
 
+        // Publish the same collision as a gameplay event so other systems can react to the ring.
         OnBellRing?.Invoke();
     }
 

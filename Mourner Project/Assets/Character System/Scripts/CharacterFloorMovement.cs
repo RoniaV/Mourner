@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Extends controller movement with ground-normal projection and downhill sliding.
+/// </summary>
 [RequireComponent(typeof(CharacterGravitable))]
 public class CharacterFloorMovement : CharacterMovement
 {
@@ -23,7 +26,7 @@ public class CharacterFloorMovement : CharacterMovement
         RaycastHit groundHit = characterGravitable.GetGroundHit();
         Vector3 movement = Vector3.zero;
 
-        //If player is on valid slope...
+        // A walkable surface constrains the requested movement to its tangent plane.
         if (IsOnSlope(groundHit) && characterGravitable.IsGrounded)
         {
             //Get projected movement direction
@@ -39,7 +42,7 @@ public class CharacterFloorMovement : CharacterMovement
             movement = movementDirection * actualVelocity * Time.fixedDeltaTime;
             movement.y += verticalVelocity;
         }
-        //... else if player is on a non valid slope...
+        // On steep ground, project the down vector onto the surface to get a slide direction.
         else if(!IsOnSlope(groundHit) && characterGravitable.IsGrounded)
         {
             //Get projected movement direction
@@ -56,7 +59,7 @@ public class CharacterFloorMovement : CharacterMovement
             movement = movementDirection * actualVelocity * Time.fixedDeltaTime;
             movement.y += verticalVelocity;
         }
-        //... else...
+        // In the air, preserve the movement direction supplied by the active state.
         else
         {
             //Draw debug line
@@ -70,7 +73,7 @@ public class CharacterFloorMovement : CharacterMovement
             movement.y += verticalVelocity;
         }
 
-        //Move character controller
+        // All three branches produce a displacement for this physics tick.
         charController.Move(movement);
     }
 

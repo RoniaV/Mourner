@@ -4,6 +4,9 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using static UnityEngine.InputSystem.InputSettings;
 
+/// <summary>
+/// Aligns the player with the main camera before handing aim input to the bell and enabling its physics.
+/// </summary>
 public class BellIdle : State
 {
     private BellIdleSettings bellSettings;
@@ -47,6 +50,7 @@ public class BellIdle : State
     {
         Debug.Log("Enter Bell Idle State");
 
+        // Capture the horizontal view direction before switching to the bell camera.
         startCameraDir = Camera.main.transform.forward;
         startCameraDir.y = 0;
         startCameraDir = startCameraDir.normalized;
@@ -56,7 +60,7 @@ public class BellIdle : State
         characterAim.RotateCharacter(Vector2.zero);
         bellCamera.SetActive(true);
 
-        //Do after turn
+        // The turn coroutine owns setup until the player faces the captured direction.
         fSM.StartCoroutine(TurnCoroutine());
     }
 
@@ -72,6 +76,7 @@ public class BellIdle : State
         startCameraDir = Vector3.zero;
         smoothDirVel = Vector3.zero;
 
+        // Cancel the turn on exit so it cannot enable the clapper after a transition away.
         fSM.StopAllCoroutines();
     }
 
@@ -82,6 +87,7 @@ public class BellIdle : State
 
     public override void UpdateState()
     {
+        // The state accepts hand motion and checks the button releases once alignment has finished.
         if (turned)
         {
             bellManager.MoveHand(playerControls.Gameplay.Aim.ReadValue<Vector2>());
@@ -121,6 +127,7 @@ public class BellIdle : State
 
         soundManager.StopFootstepSound();
         //bellManager.PutHandOut();
+        // The bell becomes physically interactive after the turn completes.
         bellManager.SetBellActive(true);
     }
 
@@ -128,6 +135,7 @@ public class BellIdle : State
     {
         float desiredVel = 0;
 
+        // Use the misalignment to scale the brief step taken during the turn.
         float dot = Vector3.Dot(startCameraDir, player.forward);
         float t = Mathf.InverseLerp(1, -1, dot);
         desiredVel = Mathf.Lerp(0, bellSettings.StepVel, t);

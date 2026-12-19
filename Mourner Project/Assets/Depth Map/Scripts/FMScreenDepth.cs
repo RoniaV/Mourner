@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Requests the Built-in Render Pipeline depth-normals texture and passes it to a fullscreen material.
+/// </summary>
 [ExecuteAlways]
 [RequireComponent (typeof(Camera))]
 public class FMScreenDepth : MonoBehaviour
@@ -18,7 +21,7 @@ public class FMScreenDepth : MonoBehaviour
 
         if(mat == null)
         {
-            //Assign shader "Hidden/FMScreenDepthNormal" to Mat
+            // If the scene does not supply a material, try to resolve a shader by name.
             mat = new Material(Shader.Find("FMScreenDepthNormal"));
         }
     }

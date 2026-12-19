@@ -1,3 +1,4 @@
+// Reveals lit geometry within a horizontal radius of the shared world-space center.
 Shader "Custom/ClipSpace"
 {
     Properties {
@@ -33,6 +34,7 @@ Shader "Custom/ClipSpace"
             // clip(0.5 - boxPosition);
             if(_toggle < 1) discard;
 
+            // Use squared distance in XZ so the effect extends vertically and does not need a square root.
             clip (
                 _radius * _radius - (
                     (_worldCenter.x - IN.worldPos.x) * 

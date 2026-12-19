@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Applies yaw to the body and pitch to the head from a cached look input.
+/// </summary>
 public class CharacterAim : MonoBehaviour
 {
     [SerializeField] Transform head;
@@ -29,6 +32,7 @@ public class CharacterAim : MonoBehaviour
 
     public void RotateCharacter(Vector2 direction)
     {
+        // The caller updates the aim value. This component applies it on its own Update.
         aim = direction;
 
         aim.y = flipY ? -aim.y : aim.y;
@@ -46,6 +50,7 @@ public class CharacterAim : MonoBehaviour
 
     float ClampAngle(float angle, float min, float max)
     {
+        // Unity wraps negative Euler angles into the upper half of the 0–360 degree range.
         if (angle < 0f) { angle = 360 + angle; }
         if (angle > 180f) { return Mathf.Max(angle, 360 + min); }
         return Mathf.Min(angle, max);

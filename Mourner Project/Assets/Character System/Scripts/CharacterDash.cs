@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Moves the controller in a fixed direction and reduces dash speed over successive physics ticks.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class CharacterDash : MonoBehaviour
 {
@@ -25,6 +28,7 @@ public class CharacterDash : MonoBehaviour
     {
         if(isDashing)
         {
+            // Despite its name, acceleration stores the current dash speed. Negative braking reduces it each tick.
             acceleration += braking * Time.fixedDeltaTime;
 
             if (acceleration <= dashMinimumSpeed)
@@ -39,6 +43,7 @@ public class CharacterDash : MonoBehaviour
     {
         if (!isDashing)
         {
+            // Convert the configured dash length and braking into an initial speed. The caller supplies the direction.
             acceleration += Mathf.Sqrt(dashLenght * -braking);
             dashDirection = direction;
 

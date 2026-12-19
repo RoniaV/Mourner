@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Stops ground locomotion and footsteps while leaving camera aim active.
+/// </summary>
 public class PlayerIdle : State
 {
     private IdleSettings idleSettings;
@@ -51,6 +54,7 @@ public class PlayerIdle : State
     {
         characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
 
+        // Movement has first priority here, followed by jump, crouch and the two-button bell interaction.
         if (playerControls.Gameplay.Move.ReadValue<Vector2>().magnitude > 0.5f)
         {
             fSM.ChangeState((int)PlayerStates.Walking);

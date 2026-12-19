@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Uses per-foot Animator weights and floor probes to align the feet and adjust the model height.
+/// </summary>
 public class IKFootPlacement : MonoBehaviour 
 {
     [SerializeField] LayerMask walkableLayers;
@@ -31,7 +34,7 @@ public class IKFootPlacement : MonoBehaviour
         // Only carry out the following code if there is an Animator set.
         if (anim) 
         {
-            //Get weights
+            // Read the authored weights that each foot uses when its contact check does not force full IK.
             float leftFootWeight = anim.GetFloat("IKLeftFootWeight");
             float rightFootWeight = anim.GetFloat("IKRightFootWeight");
 
@@ -108,7 +111,7 @@ public class IKFootPlacement : MonoBehaviour
             }
 
 
-            //If any of the desired distances is inside of the body range:
+            // If either target is within reach, use the lower foot for small height differences and the higher foot for larger drops.
             if (
                 leftFootDesiredPos.y > transform.position.y - maxFootDistance ||
                 rightFootDesiredPos.y > transform.position.y - maxFootDistance

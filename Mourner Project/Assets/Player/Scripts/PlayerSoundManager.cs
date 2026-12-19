@@ -8,6 +8,9 @@ public enum PlayerSounds
     Land
 }
 
+/// <summary>
+/// Plays one-shot jump and landing sounds and varies footstep cadence with movement speed.
+/// </summary>
 [RequireComponent(typeof(AudioSource))]
 public class PlayerSoundManager : MonoBehaviour
 {
@@ -49,6 +52,7 @@ public class PlayerSoundManager : MonoBehaviour
         }
     }
 
+    // Movement states can call this when entering. The flag keeps them on one footstep loop.
     public void PlayFootstepSound()
     {
         if (!footstepPlaying)
@@ -80,6 +84,7 @@ public class PlayerSoundManager : MonoBehaviour
             {
                 stepTimer += Time.deltaTime;
 
+                // Recompute the delay each frame so changes in speed affect the current interval.
                 actualRatio = (normalizedRatio * originalVel) / actualVel;
 
                 yield return null;

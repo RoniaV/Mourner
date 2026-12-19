@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Stores tuning for air states. The active AirMovementState uses Inertia to damp the inherited travel direction.
+/// </summary>
 public class AirMovementSettings : ScriptableObject
 {
     [SerializeField] float movementSpeed;

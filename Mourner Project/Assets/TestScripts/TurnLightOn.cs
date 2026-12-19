@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Tests a bell-triggered light animation with a configurable range around the player.
+/// </summary>
 [RequireComponent(typeof(Animator))]
 public class TurnLightOn : MonoBehaviour
 {

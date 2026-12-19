@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Maps the shared vision activation events to the soul Animator On parameter.
+/// </summary>
 [RequireComponent(typeof(Animator))]
 public class SoulLight : MonoBehaviour
 {

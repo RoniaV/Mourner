@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Stores the speed, input smoothing and turn rate for ground locomotion profiles.
+/// </summary>
 public class MovementSettings : ScriptableObject
 {
     [SerializeField] float movementSpeed;

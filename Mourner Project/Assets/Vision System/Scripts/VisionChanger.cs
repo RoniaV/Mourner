@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Expands the reveal when the bell rings and contracts it when the player puts the hand away.
+/// </summary>
 public class VisionChanger : MonoBehaviour
 {
     public static event Action OnTurnOn;
@@ -22,6 +25,7 @@ public class VisionChanger : MonoBehaviour
         BellManager.OnHandIn += BackToIdle;
     }
 
+    // BackToIdle skips its reset here because On is false. An enabled SetClipSpace supplies the startup radius.
     void Start()
     {
         On = false;
@@ -42,6 +46,7 @@ public class VisionChanger : MonoBehaviour
             lightAnimator.SetBool("Ring", true);
             clipSpace.SetRadius(lightOnRadious);
             
+            // Notify other visuals after updating the light animation and reveal radius.
             OnTurnOn?.Invoke();
         }
     }

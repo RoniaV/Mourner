@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Queues requests from gameplay code and applies a jump impulse when the next physics tick accepts one.
+/// </summary>
 [RequireComponent(typeof(CharacterController), typeof(CharacterGravitable))]
 public class CharacterJump : MonoBehaviour
 {
@@ -42,6 +45,7 @@ public class CharacterJump : MonoBehaviour
             Debug.Log("Jump Input pressed. Grounded: " + characterGravitable.IsGrounded);
             doJump = false;
 
+            // The request can be accepted by Jump() before the grounded and jumping checks run here.
             if (characterGravitable.IsGrounded && !IsJumping && canJump)
             {
                 Debug.Log("Jump");
@@ -71,6 +75,7 @@ public class CharacterJump : MonoBehaviour
         if (IsJumping)
         {
             IsJumping = false;
+            // The cooldown starts on landing, so airtime does not count towards it.
             StartCoroutine(JumpCooldown());
         }
     }

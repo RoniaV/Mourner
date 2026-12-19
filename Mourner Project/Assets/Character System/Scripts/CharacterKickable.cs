@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Adds a decaying displacement to simulate knockback through the CharacterController.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class CharacterKickable : MonoBehaviour
 {
@@ -26,6 +29,7 @@ public class CharacterKickable : MonoBehaviour
     {
         if (isBeingKicked)
         {
+            // This accumulator holds the current knockback speed.
             acceleration += braking * Time.fixedDeltaTime;
 
             if (acceleration <= pushMinimumSpeed)
@@ -43,6 +47,7 @@ public class CharacterKickable : MonoBehaviour
 
     public void Kick(Vector3 direction)
     {
+        // Ignore further kicks until the current displacement has decayed.
         if (!isBeingKicked)
         {
             acceleration += Mathf.Sqrt(pushLenght * -braking);

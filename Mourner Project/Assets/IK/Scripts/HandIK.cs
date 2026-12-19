@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Blends the humanoid right hand from the animation pose to the bell hand target.
+/// </summary>
 [RequireComponent(typeof(Animator))]
 public class HandIK : MonoBehaviour
 {
@@ -35,6 +38,7 @@ public class HandIK : MonoBehaviour
     {
         weightGoal = goal;
 
+        // Replace the in-progress blend when the desired weight changes.
         StopAllCoroutines();
         StartCoroutine(MoveHand());
     }
@@ -48,6 +52,7 @@ public class HandIK : MonoBehaviour
             yield return null;
         }
 
+        // Snap the last fraction to the goal so the hand reaches exactly zero or full IK weight.
         weight = weightGoal;
     }
 }

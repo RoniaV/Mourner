@@ -1,3 +1,4 @@
+// Fullscreen debug view of the camera depth. The material uses the depth-normals texture requested by FMScreenDepth.
 Shader "Custom/FMScreenDepthNormal"
 {
     Properties
@@ -49,7 +50,7 @@ Shader "Custom/FMScreenDepthNormal"
                 //Decode Depth Normal maps: (InputTex, out Depth, out NormalXYZ);
                 DecodeDepthNormal(tex2D(_CameraDepthNormalsTexture, i.uv), NormalDepth.w, NormalDepth.xyz);
 
-                //test Depth pass
+                // Copy decoded depth into each color channel while keeping the source alpha.
                 col.rgb = NormalDepth.w;
 
                 return col;

@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Probes for floor contact and supplies a per-tick vertical displacement to the character motor.
+/// </summary>
 [RequireComponent(typeof(CharacterController), typeof(CharacterMovement))]
 public class CharacterGravitable : MonoBehaviour
 {
@@ -33,9 +36,11 @@ public class CharacterGravitable : MonoBehaviour
         if (IsGrounded && characterVelocity < 0)
             characterVelocity = 0;
         
+        // Integrate gravity into velocity, then convert that velocity to the displacement consumed by CharacterMovement.
         characterVelocity += gravity * Time.fixedDeltaTime;
         characterMovement.SetVerticalVelocity(characterVelocity * Time.fixedDeltaTime);
 
+        // Landing signals the change from airborne to grounded. Listeners can switch states during this callback.
         if (!lastFrameGrounded && IsGrounded)
         {
             Debug.Log("Landed");

@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Enables the fall animation and reuses the air movement and landing behavior.
+/// </summary>
 public class PlayerFall : AirMovementState
 {
     FallSettings fallSettings;

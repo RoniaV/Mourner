@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+/// <summary>
+/// Uses the running profile while the run input is held and delegates movement to the shared ground state.
+/// </summary>
 public class PlayerRun : MovementState
 {
     private RunSettings runSettings;
@@ -47,12 +50,12 @@ public class PlayerRun : MovementState
         characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
 
 
-        //Check for Idle transition  
+        // Resolve movement and run release before checking the jump and bell inputs.
         if (inputValue.magnitude < 0.5f)
         {
             fSM.ChangeState((int)PlayerStates.Idle);
         }
-        //Check for Walking transition
+        // Release the run input to return to the walking profile.
         else if (!playerControls.Gameplay.Run.IsPressed())
         {
             fSM.ChangeState((int)PlayerStates.Walking);

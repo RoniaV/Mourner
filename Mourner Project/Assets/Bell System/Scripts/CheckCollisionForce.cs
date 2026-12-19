@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System;
 using UnityEngine;
 
+/// <summary>
+/// Reports collisions whose relative speed exceeds the threshold used to trigger the bell sound.
+/// </summary>
 public class CheckCollisionForce : MonoBehaviour
 {
     public event Action OnCollisionDone;

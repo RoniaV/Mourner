@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Stores acceleration and integrates it into velocity for the transform-driven physics components.
+/// </summary>
 public class PhysicObject : MonoBehaviour
 {
     [SerializeField] protected float mass = 1;
@@ -16,6 +19,7 @@ public class PhysicObject : MonoBehaviour
 
     public void AddForce(Vector3 force)
     {
+        // Applied forces accumulate here until a derived component clears acceleration.
         acceleration += force / mass;
     }
 }

@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Probes for obstacles immediately ahead and logs their upper bounds for stair experiments.
+/// </summary>
 public class RiseStairs : MonoBehaviour
 {
     [SerializeField] LayerMask walkableLayers;

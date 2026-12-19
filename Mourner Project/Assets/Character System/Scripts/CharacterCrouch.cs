@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Changes the controller capsule for crouching and checks overhead clearance before standing.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class CharacterCrouch : MonoBehaviour
 {
@@ -31,6 +34,7 @@ public class CharacterCrouch : MonoBehaviour
     {
         if (canCrouch)
         {
+            // Only the move back to standing needs a clearance test.
             if(Crouched)
             {
                 RaycastHit hit;
@@ -60,6 +64,7 @@ public class CharacterCrouch : MonoBehaviour
         Crouched = !Crouched;
 
         charController.height = Crouched ? crouchHeight : originalHeight;
+        // Re-center the resized capsule to keep its base at the character pivot.
         charController.center = new Vector3(0, charController.height / 2, 0);
         StartCoroutine(CrouchCooldown());
     }

@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 
+/// <summary>
+/// Uses the walking profile and checks requests to run, jump, crouch or control the bell.
+/// </summary>
 public class PlayerWalk : MovementState
 {
     private WalkSettings walkSettings;
@@ -45,12 +48,12 @@ public class PlayerWalk : MovementState
 
         characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
 
-        //Check for Idle transition  
+        // Resolve low movement input or a run request before checking the action inputs.
         if (inputValue.magnitude < 0.5f)
         {
             fSM.ChangeState((int)PlayerStates.Idle);
         }
-        //Check for Running transition
+        // A held run input swaps to the running movement profile.
         else if(playerControls.Gameplay.Run.IsPressed())
         {
             fSM.ChangeState((int)PlayerStates.Running);

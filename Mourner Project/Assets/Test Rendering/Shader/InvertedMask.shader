@@ -1,3 +1,4 @@
+// Tests an occlusion mask by drawing pixels farther away than the stored depth.
 Shader "Custom/InvertedMask"
 {
     Properties
@@ -14,6 +15,7 @@ Shader "Custom/InvertedMask"
 
             Pass
             {
+                // Run after the standard transparent queue, test against existing depth and write depth for passing fragments.
                 ZWrite On
                 ZTest Greater
                 Lighting On

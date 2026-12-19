@@ -1,3 +1,6 @@
+/// <summary>
+/// Defines the callbacks invoked by the owning state machine. States are plain C# objects and can request a transition through their owner.
+/// </summary>
 public abstract class State
 {
     protected FSM fSM;

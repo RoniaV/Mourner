@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Extends the custom velocity accumulator with gravity while airborne and clears motion on ground contact.
+/// </summary>
 public class GravitableObject : PhysicObject
 {
     [SerializeField] Vector3 gravity = new Vector3(0, -9.8f, 0);
@@ -23,6 +26,7 @@ public class GravitableObject : PhysicObject
             acceleration = Vector3.zero;
             velocity = Vector3.zero;
         }
+        // Integrate velocity after updating the acceleration for this tick.
         base.FixedUpdate();
     }
 }

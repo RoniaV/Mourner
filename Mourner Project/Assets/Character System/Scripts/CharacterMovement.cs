@@ -2,9 +2,13 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Smooths the requested horizontal speed and applies the combined displacement through a CharacterController.
+/// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class CharacterMovement : MonoBehaviour
 {
+    // This reports the commanded velocity before the controller resolves collisions.
     public Vector3 ActualVelocity { get { return movementDirection * actualVelocity; } }
     public float VerticalVelocity { get { return verticalVelocity; } }
 
@@ -53,6 +57,7 @@ public class CharacterMovement : MonoBehaviour
         desiredVelocity = newVel;
     }
 
+    // The gravity component supplies displacement for one physics tick, already scaled by the timestep.
     public void SetVerticalVelocity(float velocity)
     {
         verticalVelocity = velocity;

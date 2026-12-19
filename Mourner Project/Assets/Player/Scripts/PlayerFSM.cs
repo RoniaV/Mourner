@@ -15,6 +15,9 @@ public enum PlayerStates
     BellIdle
 }
 
+/// <summary>
+/// Builds the player state machine and connects input, locomotion, animation, audio and bell interaction.
+/// </summary>
 [RequireComponent(typeof(CharacterFloorMovement))]
 public class PlayerFSM : FSM
 {
@@ -72,6 +75,7 @@ public class PlayerFSM : FSM
 
     void Start()
     {
+        // Create one instance of each state and reuse it across transitions. Each state owns its entry and exit work.
         #region Initialize States
         idleState = new PlayerIdle(
             this,
@@ -180,6 +184,7 @@ public class PlayerFSM : FSM
 
     void Update()
     {
+        // The bell hand pose is handled across states. BellIdle takes over hand movement once its camera turn completes.
         if (playerControls.Gameplay.BellOut.WasPressedThisFrame())
             bellManager.PutHandOut();
         else if (playerControls.Gameplay.BellOut.WasReleasedThisFrame())
@@ -187,8 +192,10 @@ public class PlayerFSM : FSM
 
         actualState?.UpdateState();
 
+        // Drive the locomotion blend with the magnitude reported by the movement component.
         animator.SetFloat("Vel", floorMovement.ActualVelocity.magnitude);
 
+        // Require sustained time off the ground and downward motion before forcing the fall state.
         if(!characterGravitable.IsGrounded && actualState != fallState)
         {
             fallTimer += Time.deltaTime;
@@ -212,6 +219,7 @@ public class PlayerFSM : FSM
 
     public override void ChangeState(int state)
     {
+        // Run exit on the old state and enter the selected instance synchronously. Entry callbacks may request another transition.
         actualState?.ExitState();
 
         switch (state)

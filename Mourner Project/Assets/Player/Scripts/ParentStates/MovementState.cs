@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
+/// <summary>
+/// Shares camera-relative locomotion and speed-based footstep updates between ground movement states.
+/// </summary>
 public class MovementState : State
 {
     protected MovementSettings movSettings;
@@ -36,6 +39,7 @@ public class MovementState : State
 
     public override void EnterState()
     {
+        // Start or retain the footstep loop and seed input smoothing from the current input when entering a moving state.
         soundManager.PlayFootstepSound();
         smoothInputValue = playerControls.Gameplay.Move.ReadValue<Vector2>();
         characterFloorMovement.SetVelocity(movSettings.MovSpeed);
@@ -58,12 +62,12 @@ public class MovementState : State
         inputValue = playerControls.Gameplay.Move.ReadValue<Vector2>();
         smoothInputValue = Vector2.SmoothDamp(smoothInputValue, inputValue, ref smoothInputVelocity, movSettings.SmoothTime);
 
-        // Transform input into movement direction
+        // Transform the smoothed input from the camera reference frame to world space.
         movDirection.x = smoothInputValue.x;
         movDirection.z = smoothInputValue.y;
         Vector3 fixedDir = camera.TransformDirection(movDirection);
 
-        // Set movement direction
+        // Face the direction of travel while the motor receives the same direction as a movement request.
         if (fixedDir != Vector3.zero)
         {
             Quaternion targetRotation = Quaternion.LookRotation(fixedDir, Vector3.up);

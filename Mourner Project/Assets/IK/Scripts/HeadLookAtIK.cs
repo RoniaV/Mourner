@@ -2,6 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Uses a point along the camera view to drive humanoid look-at IK.
+/// </summary>
 public class HeadLookAtIK : MonoBehaviour
 {
     [SerializeField] Transform playerCamera;
@@ -28,7 +31,7 @@ public class HeadLookAtIK : MonoBehaviour
         Vector3 lookAt = playerCamera.position + playerCamera.forward * lookAtDistance;
         anim.SetLookAtPosition(lookAt);
 
-        //Set head look at weight
+        // Fade the look-at influence as the view turns away from the character body.
         float dot = Vector3.Dot(body.forward, playerCamera.forward);
         float weight = Mathf.Clamp01((dot + weightOffset) * weightMultiplier);
         anim.SetLookAtWeight(weight);

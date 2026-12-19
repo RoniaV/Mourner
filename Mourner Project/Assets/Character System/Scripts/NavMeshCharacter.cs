@@ -4,6 +4,9 @@ using System;
 using UnityEngine;
 using UnityEngine.AI;
 
+/// <summary>
+/// Uses NavMesh path corners to steer the same locomotion and aim components used by the player.
+/// </summary>
 [RequireComponent(typeof(CharacterFloorMovement), typeof(CharacterAim))]
 public class NavMeshCharacter : MonoBehaviour
 {
@@ -45,10 +48,12 @@ public class NavMeshCharacter : MonoBehaviour
         //    setTarget = false;
         //}
 
+        // Steering submits a direction to the motor. The motor owns the actual CharacterController displacement.
         characterFloorMovement.SetMovementDirection(GetMovementDirection());
         characterAim.RotateCharacter(GetAimInput());
     }
 
+    // If enabled, a failed direct path can retry with both endpoints sampled onto the NavMesh.
     public void SetNewTarget(Transform target, bool findClosest = false)
     {
         NavMeshPath newPath = new NavMeshPath();
@@ -75,6 +80,7 @@ public class NavMeshCharacter : MonoBehaviour
         cornerIndex = 0;
     }
 
+    // This overload reserves Vector3.zero as the no-target value.
     public void SetNewTarget(Vector3 targetPoint, bool findClosest)
     {
         NavMeshPath newPath = new NavMeshPath();
@@ -114,6 +120,7 @@ public class NavMeshCharacter : MonoBehaviour
         aimTarget = target;
     }
 
+    // Aim at the explicit target when assigned. Otherwise this method queries the path steering again.
     public Vector2 GetAimInput()
     {
         Quaternion objetiveRotation;
@@ -139,6 +146,7 @@ public class NavMeshCharacter : MonoBehaviour
         return new Vector2(angle, 0);
     }
 
+    // Reading steering can advance the corner index and trigger the end-of-path event.
     public Vector3 GetMovementDirection()
     {
         Vector3 nextCornerDirection = Vector3.zero;
@@ -172,6 +180,7 @@ public class NavMeshCharacter : MonoBehaviour
             transform.position.z
             );
 
+        // Blend the requested direction with a horizontal repulsion from nearby colliders on the avoidance layers.
         Collider[] charactersInRange =
         Physics.OverlapCapsule( capsulePointA, capsulePointB,  avoidRadius, charactersLayers);        
 
@@ -204,6 +213,7 @@ public class NavMeshCharacter : MonoBehaviour
 
     private void SetNextCorner()
     {
+        // This event describes exhausting the path corners, including those of a partial path.
         cornerIndex++;
 
         if (cornerIndex >= actualPath.corners.Length && OnEndOfPathReached != null)

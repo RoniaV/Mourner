@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
+/// <summary>
+/// Requests takeoff and manages jump animation and audio while the shared air state handles landing.
+/// </summary>
 public class PlayerJump : AirMovementState
 {
     JumpSettings jumpSettings;
@@ -31,6 +34,7 @@ public class PlayerJump : AirMovementState
     {
         Debug.Log("Enter Jump State");
 
+        // If the jump request cannot be queued, immediately return control to Idle.
         if(!characterJump.Jump())
         {
             Debug.Log("Jump Failed");
@@ -39,6 +43,7 @@ public class PlayerJump : AirMovementState
         }
 
         base.EnterState();
+        // Animation and sound begin on request acceptance. The impulse is processed on a later physics tick.
         animator.SetBool("Jump", true);
         soundManager.PlaySound(PlayerSounds.Jump);
     }
