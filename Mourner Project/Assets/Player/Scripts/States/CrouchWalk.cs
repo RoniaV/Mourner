@@ -1,64 +1,25 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
-public class CrouchWalk : MovementState
+/// <summary>Crouched movement.</summary>
+public class CrouchWalk : GroundedState
 {
-    CrouchWalkSettings crouchWalkSettings;
-    CharacterAim characterAim;
-    CharacterCrouch characterCrouch;
-    Animator animator;
+    private readonly CrouchWalkSettings settings;
 
-    public CrouchWalk(FSM fSM,
-        CrouchWalkSettings crouchWalkSettings,
-        PlayerControls playerControls,
-        Transform player,
-        CharacterFloorMovement characterFloorMovement,
-        Transform camera,
-        CharacterAim characterAim,
-        CharacterCrouch characterCrouch,
-        Animator animator,
-        PlayerSoundManager soundManager
-        ) : base(fSM, crouchWalkSettings, playerControls, player, characterFloorMovement, camera, soundManager)
+
+    public CrouchWalk(PlayerFSM owner, StateMachine<PlayerFSM> machine, CrouchWalkSettings settings) : base(owner, machine)
     {
-        this.crouchWalkSettings = crouchWalkSettings;
-        this.characterAim = characterAim;
-        this.characterCrouch = characterCrouch;
-        this.animator = animator;
+        this.settings = settings;
     }
 
-    public override void EnterState()
+    public override void Enter()
     {
-        Debug.Log("Enter Crouch Walk State");
-        base.EnterState();
+        StartMoving(settings);
     }
 
-    public override void ExitState()
+    public override void Update()
     {
-        Debug.Log("Exit Crouch Walk State");
-        base.ExitState();
-    }
+        Move(settings, settings.FootstepCadence);
+        owner.UpdateAim();
 
-    public override void FixedUpdateState()
-    {
-        base.FixedUpdateState();
-    }
-
-    public override void UpdateState()
-    {
-        base.UpdateState();
-        soundManager.SetActualVelocity(characterFloorMovement.ActualVelocity.magnitude * 2.2f);
-
-        characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
-
-        if (!playerControls.Gameplay.Crouch.IsPressed() && characterCrouch.Crouch())
-        {
-            animator.SetBool("Crouch", false);
-            fSM.ChangeState((int)PlayerStates.Idle);
-        }
-        else if (inputValue.magnitude < 0.5f)
-        {
-            fSM.ChangeState((int)PlayerStates.CrouchIdle);
-        }
+        if (!TryStandUp() && !HasMoveInput)
+            owner.ChangeState(PlayerStates.CrouchIdle);
     }
 }

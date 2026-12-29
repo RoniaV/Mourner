@@ -1,14 +1,14 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Turns a light on when the bell rings close to it.</summary>
 [RequireComponent(typeof(Animator))]
 public class TurnLightOn : MonoBehaviour
 {
     [SerializeField] Transform player;
     [SerializeField] float distance;
 
-    Animator animator;
+    private Animator animator;
+
 
     void Awake()
     {
@@ -17,17 +17,17 @@ public class TurnLightOn : MonoBehaviour
 
     void OnEnable()
     {
-        BellManager.OnBellRing += () => CheckLight();
+        BellManager.OnBellRing += CheckLight;
     }
 
     void OnDisable()
     {
-        BellManager.OnBellRing -= () => CheckLight();
+        BellManager.OnBellRing -= CheckLight;
     }
 
     private void CheckLight()
     {
-        if(Vector3.Distance(transform.position, player.position) < distance)
+        if (Vector3.Distance(transform.position, player.position) < distance)
             animator.SetBool("On", true);
     }
 }

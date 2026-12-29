@@ -1,8 +1,7 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Widens the vision when the bell rings and narrows it when the hand is put away.</summary>
 public class VisionChanger : MonoBehaviour
 {
     public static event Action OnTurnOn;
@@ -11,50 +10,51 @@ public class VisionChanger : MonoBehaviour
     public bool On { get; private set; }
 
     [SerializeField] Animator lightAnimator;
-    [Header("Clip Space Settings")]
-    [SerializeField] SetClipSpace clipSpace;
-    [SerializeField] float lightOnRadious = 3.5f;
-    [SerializeField] float lightOffRadious = 1.5f;
+    [Header("Vision Settings")]
+    [SerializeField] RadiusClipController radiusClip;
+    [SerializeField] float lightOnRadius = 3.5f;
+    [SerializeField] float lightOffRadius = 1.5f;
+
 
     void OnEnable()
     {
-        BellManager.OnBellRing += SetVision;
-        BellManager.OnHandIn += BackToIdle;
+        BellManager.OnBellRing += TurnOn;
+        BellManager.OnHandIn += TurnOff;
     }
 
     void Start()
     {
-        On = false;
-        BackToIdle();
+        ApplyVision(false);
     }
 
     void OnDisable()
     {
-        BellManager.OnBellRing -= SetVision;
-        BellManager.OnHandIn -= BackToIdle;
+        BellManager.OnBellRing -= TurnOn;
+        BellManager.OnHandIn -= TurnOff;
     }
 
-    private void SetVision()
+    private void TurnOn()
     {
-        if(!On)
-        {
-            On = true;
-            lightAnimator.SetBool("Ring", true);
-            clipSpace.SetRadius(lightOnRadious);
-            
-            OnTurnOn?.Invoke();
-        }
+        if (On)
+            return;
+
+        ApplyVision(true);
+        OnTurnOn?.Invoke();
     }
 
-    private void BackToIdle()
+    private void TurnOff()
     {
-        if(On)
-        {
-            On = false;
-            lightAnimator.SetBool("Ring", false);
-            clipSpace.SetRadius(lightOffRadious);
-            
-            OnTurnOff?.Invoke();
-        }
+        if (!On)
+            return;
+
+        ApplyVision(false);
+        OnTurnOff?.Invoke();
+    }
+
+    private void ApplyVision(bool on)
+    {
+        On = on;
+        lightAnimator.SetBool("Ring", on);
+        radiusClip.SetRadius(on ? lightOnRadius : lightOffRadius);
     }
 }

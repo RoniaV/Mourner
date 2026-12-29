@@ -1,49 +1,12 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
+/// <summary>Air movement with the fall animation.</summary>
 public class PlayerFall : AirMovementState
 {
-    FallSettings fallSettings;
+    public PlayerFall(PlayerFSM owner, StateMachine<PlayerFSM> machine, FallSettings settings)
+        : base(owner, machine, settings) { }
 
-
-    public PlayerFall(
-        FSM fSM,
-        FallSettings fallSettings,
-        PlayerControls playerControls,
-        Transform player,
-        CharacterFloorMovement characterFloorMovement,
-        Transform camera,
-        CharacterGravitable characterGravitable,
-        CharacterAim characterAim,
-        Animator animator,
-        PlayerSoundManager soundManager 
-        ) : base(fSM, fallSettings, playerControls, player, characterFloorMovement, camera, characterGravitable, characterAim, animator, soundManager)
+    public override void Enter()
     {
-        this.fallSettings = fallSettings;
-    }
-
-    public override void EnterState()
-    {
-        Debug.Log("Enter Fall State");
-
-        base.EnterState();
-        animator.SetBool("Fall", true);
-    }
-
-    public override void ExitState()
-    {
-        Debug.Log("Exit Fall State");
-        base.ExitState();
-    }
-
-    public override void FixedUpdateState()
-    {
-
-    }
-
-    public override void UpdateState()
-    {
-        base.UpdateState();
+        base.Enter();
+        owner.Animator.SetBool("Fall", true);
     }
 }

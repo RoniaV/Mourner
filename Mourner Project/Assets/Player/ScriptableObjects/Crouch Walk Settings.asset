@@ -15,3 +15,4 @@ MonoBehaviour:
   movementSpeed: 1
   smoothTime: 0.1
   rotationSpeed: 10
+  footstepCadence: 2.2

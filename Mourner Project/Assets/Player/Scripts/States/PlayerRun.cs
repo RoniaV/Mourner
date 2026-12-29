@@ -1,70 +1,29 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class PlayerRun : MovementState
+/// <summary>Running movement while the run input is held.</summary>
+public class PlayerRun : GroundedState
 {
-    private RunSettings runSettings;
-    private CharacterAim characterAim;
+    private readonly RunSettings settings;
 
-    public PlayerRun(
-        FSM fSM,
-        RunSettings runSettings,
-        PlayerControls playerControls,
-        Transform player,
-        CharacterFloorMovement characterFloorMovement,
-        Transform camera,
-        CharacterAim characterAim,
-        PlayerSoundManager soundManager
-        ) : base(fSM, runSettings, playerControls, player, characterFloorMovement, camera, soundManager)
+
+    public PlayerRun(PlayerFSM owner, StateMachine<PlayerFSM> machine, RunSettings settings) : base(owner, machine)
     {
-        this.runSettings = runSettings;
-        this.characterAim = characterAim;
+        this.settings = settings;
     }
 
-    public override void EnterState()
+    public override void Enter()
     {
-        Debug.Log("Enter Run State");
-        base.EnterState();
+        StartMoving(settings);
     }
 
-    public override void ExitState()
+    public override void Update()
     {
-        Debug.Log("Exit Run State");
-        base.ExitState();
-    }
+        Move(settings);
+        owner.UpdateAim();
 
-    public override void FixedUpdateState()
-    {
-
-    }
-
-    public override void UpdateState()
-    {
-        base.UpdateState();
-
-        characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
-
-
-        //Check for Idle transition  
-        if (inputValue.magnitude < 0.5f)
-        {
-            fSM.ChangeState((int)PlayerStates.Idle);
-        }
-        //Check for Walking transition
-        else if (!playerControls.Gameplay.Run.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.Walking);
-        }
-        else if (playerControls.Gameplay.Jump.WasPressedThisFrame())
-        {
-            fSM.ChangeState((int)PlayerStates.Jump);
-        }
-        else if (playerControls.Gameplay.MoveBell.IsPressed()
-            && playerControls.Gameplay.BellOut.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.BellIdle);
-        }
+        if (!HasMoveInput)
+            owner.ChangeState(PlayerStates.Idle);
+        else if (!owner.Controls.Gameplay.Run.IsPressed())
+            owner.ChangeState(PlayerStates.Walking);
+        else if (!TryJump())
+            TryBell();
     }
 }

@@ -1,8 +1,7 @@
-using System.Collections;
-using System.Collections.Generic;
 using System;
 using UnityEngine;
 
+/// <summary>Raises an event for collisions faster than the threshold.</summary>
 public class CheckCollisionForce : MonoBehaviour
 {
     public event Action OnCollisionDone;
@@ -13,10 +12,6 @@ public class CheckCollisionForce : MonoBehaviour
     void OnCollisionEnter(Collision collision)
     {
         if (collision.relativeVelocity.magnitude > collisionForceThreshold)
-        {
-            //Debug.Log("OnCollisionEnter");
-            //Debug.Log(collision.relativeVelocity.magnitude);
             OnCollisionDone?.Invoke();
-        }
     }
 }

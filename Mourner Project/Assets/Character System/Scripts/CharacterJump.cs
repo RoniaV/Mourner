@@ -1,28 +1,29 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(CharacterController), typeof(CharacterGravitable))]
+/// <summary>Applies a jump impulse to the gravitable character when grounded, with an optional cooldown.</summary>
+[RequireComponent(typeof(CharacterGravitable))]
 public class CharacterJump : MonoBehaviour
 {
-    public bool IsJumping { get; private set; }
     public event Action OnJump;
 
+    public bool IsJumping { get; private set; }
 
-    [SerializeField] float jumpHeight = 4;
-    [SerializeField] float jumpCooldown = 0.5f;
+    [Tooltip("Height reached by the jump")]
+    [SerializeField] float jumpHeight = 4f;
+    [Tooltip("Seconds after landing before the next jump")]
+    [SerializeField] float jumpCooldown;
 
-    CharacterGravitable characterGravitable;
-    CharacterController characterController;
+    private CharacterGravitable characterGravitable;
+    private bool canJump = true;
 
     protected bool doJump;
-    private bool canJump = true;
+
 
     protected virtual void Awake()
     {
         characterGravitable = GetComponent<CharacterGravitable>();
-        characterController = GetComponent<CharacterController>();
     }
 
     void OnEnable()
@@ -37,48 +38,46 @@ public class CharacterJump : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (doJump)
-        {
-            Debug.Log("Jump Input pressed. Grounded: " + characterGravitable.IsGrounded);
-            doJump = false;
+        if (!doJump)
+            return;
 
-            if (characterGravitable.IsGrounded && !IsJumping && canJump)
-            {
-                Debug.Log("Jump");
-                IsJumping = true;
-                canJump = false;
+        doJump = false;
 
-                characterGravitable.AddVerticalVelocity(Mathf.Sqrt(jumpHeight * 9.8f));
+        if (!characterGravitable.IsGrounded)
+            return;
 
-                OnJump?.Invoke();
-            }
-        }
+        IsJumping = true;
+        canJump = false;
+        characterGravitable.AddVerticalVelocity(Mathf.Sqrt(2f * jumpHeight * Mathf.Abs(characterGravitable.Gravity)));
+        OnJump?.Invoke();
     }
 
+    /// <summary>Requests a jump for the next physics step. Returns false if the character can't jump now.</summary>
     public bool Jump()
     {
-        if(canJump)
-        {
-            doJump = true;
-            return true;
-        }
-        else
+        if (!canJump || !characterGravitable.IsGrounded)
             return false;
+
+        doJump = true;
+        return true;
     }
 
     private void Land()
     {
-        if (IsJumping)
-        {
-            IsJumping = false;
+        if (!IsJumping)
+            return;
+
+        IsJumping = false;
+
+        if (jumpCooldown > 0f)
             StartCoroutine(JumpCooldown());
-        }
+        else
+            canJump = true;
     }
 
     private IEnumerator JumpCooldown()
     {
         yield return new WaitForSeconds(jumpCooldown);
-        Debug.Log("Can Jump");
         canJump = true;
     }
 }

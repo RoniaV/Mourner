@@ -1,138 +1,83 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using static UnityEngine.InputSystem.InputSettings;
 
-public class BellIdle : State
+/// <summary>Turns the player towards the camera direction and then gives the aim input to the bell.</summary>
+public class BellIdle : State<PlayerFSM>
 {
-    private BellIdleSettings bellSettings;
-    private PlayerControls playerControls;
-    private CharacterFloorMovement characterFloorMovement;
-    private CharacterAim characterAim;
-    private BellManager bellManager;
-    private GameObject bellCamera;
-    private Animator animator;
-    private PlayerSoundManager soundManager;
-    private Transform player;
+    private readonly BellIdleSettings settings;
 
-    private bool turned = false;
-    private Vector3 startCameraDir = Vector3.zero;
-    private Vector3 smoothDirVel = Vector3.zero;
+    private Coroutine turnCoroutine;
+    private bool turned;
+    private Vector3 startCameraDir;
 
-    public BellIdle(FSM fSM,
-        BellIdleSettings bellSettings,
-        PlayerControls playerControls,
-        CharacterFloorMovement characterFloorMovement,
-        CharacterAim characterAim,
-        BellManager bellManager,
-        GameObject bellCamera,
-        Animator animator,
-        PlayerSoundManager soundManager,
-        Transform player
-        ) : base(fSM)
+
+    public BellIdle(PlayerFSM owner, StateMachine<PlayerFSM> machine, BellIdleSettings settings) : base(owner, machine)
     {
-        this.bellSettings = bellSettings;
-        this.playerControls = playerControls;
-        this.characterFloorMovement = characterFloorMovement;
-        this.characterAim = characterAim;
-        this.bellManager = bellManager;
-        this.bellCamera = bellCamera;
-        this.animator = animator;
-        this.soundManager = soundManager;
-        this.player = player;
+        this.settings = settings;
     }
 
-    public override void EnterState()
+    public override void Enter()
     {
-        Debug.Log("Enter Bell Idle State");
+        // Horizontal view direction before switching to the bell camera
+        startCameraDir = Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized;
 
-        startCameraDir = Camera.main.transform.forward;
-        startCameraDir.y = 0;
-        startCameraDir = startCameraDir.normalized;
+        owner.Movement.ModifyVelocity(GetStepVelocity());
+        owner.Movement.SetMovementDirection(startCameraDir);
+        owner.CharacterAim.SetAimInput(Vector2.zero);
 
-        characterFloorMovement.SetVelocity(GetPlayerVel());
-        characterFloorMovement.SetMovementDirection(startCameraDir);
-        characterAim.RotateCharacter(Vector2.zero);
-        bellCamera.SetActive(true);
+        owner.BellCamera.SetActive(true);
 
-        //Do after turn
-        fSM.StartCoroutine(TurnCoroutine());
+        turnCoroutine = owner.StartCoroutine(TurnCoroutine());
     }
 
-    public override void ExitState()
+    public override void Exit()
     {
-        Debug.Log("Exit Bell Idle State");
+        // Stopped first so it can't activate the bell after leaving the state
+        owner.StopCoroutine(turnCoroutine);
 
-        //bellManager.PutHandIn();
-        bellManager.SetBellActive(false);
-        bellCamera.SetActive(false);
-
+        owner.BellManager.SetBellActive(false);
+        owner.BellCamera.SetActive(false);
         turned = false;
-        startCameraDir = Vector3.zero;
-        smoothDirVel = Vector3.zero;
-
-        fSM.StopAllCoroutines();
     }
 
-    public override void FixedUpdateState()
+    public override void Update()
     {
+        if (!turned)
+            return;
 
-    }
+        owner.BellManager.MoveHand(owner.Controls.Gameplay.Aim.ReadValue<Vector2>());
 
-    public override void UpdateState()
-    {
-        if (turned)
-        {
-            bellManager.MoveHand(playerControls.Gameplay.Aim.ReadValue<Vector2>());
-
-            if (!playerControls.Gameplay.MoveBell.IsPressed())
-            {
-                fSM.ChangeState((int)PlayerStates.Idle);
-            }
-            else if (!playerControls.Gameplay.BellOut.IsPressed())
-            {
-                fSM.ChangeState((int)PlayerStates.Idle);
-            }
-        }
+        if (!owner.Controls.Gameplay.MoveBell.IsPressed() || !owner.Controls.Gameplay.BellOut.IsPressed())
+            owner.ChangeState(PlayerStates.Idle);
     }
 
     private IEnumerator TurnCoroutine()
     {
-        //Rotate towards the main camera start position
         Quaternion targetRotation = Quaternion.LookRotation(startCameraDir, Vector3.up);
         Vector3 movDirection = startCameraDir;
+        Vector3 smoothDirVelocity = Vector3.zero;
 
         do
         {
-            // Smoothly rotate towards the target rotation
-            player.rotation = Quaternion.Slerp(player.rotation, targetRotation, Time.deltaTime * bellSettings.TurnSpeed);
-            movDirection = Vector3.SmoothDamp(movDirection, Vector3.zero, ref smoothDirVel, bellSettings.SmoothTime);
-
-            characterFloorMovement.SetMovementDirection(movDirection);
-
+            owner.transform.rotation = Quaternion.Slerp(owner.transform.rotation, targetRotation, Time.deltaTime * settings.TurnSpeed);
+            movDirection = Vector3.SmoothDamp(movDirection, Vector3.zero, ref smoothDirVelocity, settings.SmoothTime);
+            owner.Movement.SetMovementDirection(movDirection);
             yield return null;
-        } while (Quaternion.Angle(player.rotation, targetRotation) > 1f);
+        }
+        while (Quaternion.Angle(owner.transform.rotation, targetRotation) > 1f);
 
-        Debug.Log("End turning");
         turned = true;
-        player.rotation = targetRotation;
-        characterFloorMovement.SetVelocity(0);
-
-        soundManager.StopFootstepSound();
-        //bellManager.PutHandOut();
-        bellManager.SetBellActive(true);
+        owner.transform.rotation = targetRotation;
+        owner.Movement.ModifyVelocity(0f);
+        owner.SoundManager.StopFootstepSound();
+        owner.BellManager.SetBellActive(true);
     }
 
-    private float GetPlayerVel()
+    // The further the player has to turn, the bigger the step taken while turning
+    private float GetStepVelocity()
     {
-        float desiredVel = 0;
+        float dot = Vector3.Dot(startCameraDir, owner.transform.forward);
 
-        float dot = Vector3.Dot(startCameraDir, player.forward);
-        float t = Mathf.InverseLerp(1, -1, dot);
-        desiredVel = Mathf.Lerp(0, bellSettings.StepVel, t);
-        Debug.Log(desiredVel);
-
-        return desiredVel;
+        return Mathf.Lerp(0f, settings.StepVel, Mathf.InverseLerp(1f, -1f, dot));
     }
 }

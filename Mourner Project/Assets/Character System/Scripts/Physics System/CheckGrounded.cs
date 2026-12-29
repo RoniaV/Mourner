@@ -1,21 +1,30 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Sphere-cast ground check from a transform, with gizmo drawing.</summary>
 public class CheckGrounded
 {
+    // Vertical offset of the cast origin along groundPoint.up
+    public float OriginOffset { get; set; }
+
     private Transform groundPoint;
     private LayerMask groundMask;
     private float range = 0.1f;
-    private Vector3 boxcastHalfExtents = new Vector3(0.5f, 0.1f, 0.5f);
     private float sphereCastRadius = 0.5f;
 
     private RaycastHit lastHit;
+
 
     public CheckGrounded(Transform groundPoint, LayerMask groundMask)
     {
         this.groundPoint = groundPoint;
         this.groundMask = groundMask;
+    }
+
+    public CheckGrounded(Transform groundPoint, LayerMask groundMask, float range)
+    {
+        this.groundPoint = groundPoint;
+        this.groundMask = groundMask;
+        this.range = range;
     }
 
     public CheckGrounded(Transform groundPoint, LayerMask groundMask, float range, float radius)
@@ -31,9 +40,9 @@ public class CheckGrounded
         RaycastHit hit;
 
         bool isGrounded = Physics.SphereCast(
-            groundPoint.position + Vector3.up * sphereCastRadius,
+            GetCastOrigin(),
             sphereCastRadius,
-            Vector3.down * range,
+            -groundPoint.up * range,
             out hit,
             range,
             groundMask);
@@ -48,63 +57,38 @@ public class CheckGrounded
         return lastHit;
     }
 
-    public void DrawBoxGizmos()
-    {
-        Gizmos.DrawWireSphere(groundPoint.position, range);
-
-        RaycastHit hit;
-
-
-        if (Physics.BoxCast(
-            groundPoint.position + groundPoint.up * range,
-            boxcastHalfExtents,
-            -groundPoint.up * range,
-            out hit,
-            Quaternion.identity,
-            range,
-            groundMask))
-        {
-            Gizmos.color = Color.green;
-            Vector3 boxCastMidpoint = groundPoint.position + (-groundPoint.up * hit.distance);
-            Gizmos.DrawWireCube(boxCastMidpoint, boxcastHalfExtents * 2);
-            Gizmos.DrawSphere(hit.point, 0.1f);
-            Debug.DrawLine(groundPoint.position + groundPoint.up * range, boxCastMidpoint, Color.green);
-        }
-        else
-        {
-            Gizmos.color = Color.red;
-            Vector3 boxCastMidpoint = groundPoint.position + (-groundPoint.up * range);
-            Gizmos.DrawWireCube(boxCastMidpoint, boxcastHalfExtents * 2);
-            Debug.DrawLine(groundPoint.position + groundPoint.up * range, boxCastMidpoint, Color.red);
-        }
-    }
-
     public void DrawSphereGizmos()
     {
-        //Gizmos.DrawWireSphere(groundPoint.position, range);
+        Gizmos.DrawWireSphere(groundPoint.position + groundPoint.up * OriginOffset, range);
 
+        Vector3 castOrigin = GetCastOrigin();
         RaycastHit hit;
 
         if (Physics.SphereCast(
-            groundPoint.position + Vector3.up * sphereCastRadius,
+            castOrigin,
             sphereCastRadius,
-            Vector3.down * range,
+            -groundPoint.up * range,
             out hit,
             range,
             groundMask))
         {
             Gizmos.color = Color.green;
-            Vector3 sphereCastMidpoint = groundPoint.position + (Vector3.up * sphereCastRadius) + (Vector3.down * hit.distance);
+            Vector3 sphereCastMidpoint = castOrigin + (-groundPoint.up * hit.distance);
             Gizmos.DrawWireSphere(sphereCastMidpoint, sphereCastRadius);
-            Gizmos.DrawSphere(hit.point, sphereCastRadius / 5);
-            Debug.DrawLine(groundPoint.position + Vector3.up * sphereCastRadius, sphereCastMidpoint, Color.green);
+            Gizmos.DrawSphere(hit.point, 0.1f);
+            Debug.DrawLine(castOrigin, sphereCastMidpoint, Color.green);
         }
         else
         {
             Gizmos.color = Color.red;
-            Vector3 sphereCastMidpoint = groundPoint.position + (Vector3.up * sphereCastRadius) + (Vector3.down * range);
+            Vector3 sphereCastMidpoint = castOrigin + (-groundPoint.up * range);
             Gizmos.DrawWireSphere(sphereCastMidpoint, sphereCastRadius);
-            Debug.DrawLine(groundPoint.position + Vector3.up * sphereCastRadius, sphereCastMidpoint, Color.red);
+            Debug.DrawLine(castOrigin, sphereCastMidpoint, Color.red);
         }
+    }
+
+    private Vector3 GetCastOrigin()
+    {
+        return groundPoint.position + groundPoint.up * (OriginOffset + sphereCastRadius);
     }
 }

@@ -1,10 +1,7 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
+/// <summary>Movement settings of the walk state.</summary>
 [CreateAssetMenu(fileName = "WalkSettings", menuName = "PlayerStates Settings/Walk Settings")]
 public class WalkSettings : MovementSettings
 {
-
 }

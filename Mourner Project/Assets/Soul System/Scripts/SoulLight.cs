@@ -1,11 +1,11 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Turns the soul light on and off with the vision.</summary>
 [RequireComponent(typeof(Animator))]
 public class SoulLight : MonoBehaviour
 {
-    Animator animator;
+    private Animator animator;
+
 
     void Awake()
     {
@@ -14,13 +14,23 @@ public class SoulLight : MonoBehaviour
 
     void OnEnable()
     {
-        VisionChanger.OnTurnOn += () => animator.SetBool("On", true);
-        VisionChanger.OnTurnOff += () => animator.SetBool("On", false);
+        VisionChanger.OnTurnOn += TurnOn;
+        VisionChanger.OnTurnOff += TurnOff;
     }
 
     void OnDisable()
     {
-        VisionChanger.OnTurnOn -= () => animator.SetBool("On", true);
-        VisionChanger.OnTurnOff -= () => animator.SetBool("On", false);
+        VisionChanger.OnTurnOn -= TurnOn;
+        VisionChanger.OnTurnOff -= TurnOff;
+    }
+
+    private void TurnOn()
+    {
+        animator.SetBool("On", true);
+    }
+
+    private void TurnOff()
+    {
+        animator.SetBool("On", false);
     }
 }

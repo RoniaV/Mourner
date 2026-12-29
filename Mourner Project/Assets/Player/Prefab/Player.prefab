@@ -1088,7 +1088,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3719022078687902639}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.2, z: 0}
+  m_LocalPosition: {x: 0, y: -0.1, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1130,16 +1130,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1325804bb0e6bef4db0ef9a35c3d2616, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  walkableLayers:
+  groundLayers:
     serializedVersion: 2
     m_Bits: 1088
-  leftFoot: {fileID: 2289348740258306255}
-  rightFoot: {fileID: 3975770665103483010}
-  maxFootDistance: 0.5
-  distanceToGround: 0.07
-  footSmoothTime: 0.1
-  maxBodyHeight: -0.1
+  weight: 1
+  footHeight: 0.07
+  maxStepHeight: 0.5
+  footSpeed: 3
+  adjustBody: 1
   bodySmoothTime: 0.3
+  bodyDeadZone: 0.07
 --- !u!114 &4566077390203897587
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1152,11 +1152,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 735c8bd7664d1d945bbcbbad80da632e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerCamera: {fileID: 0}
-  lookAtDistance: 100
+  target: {fileID: 0}
   body: {fileID: 4095828477707985173}
+  bodyWeight: 0
+  headWeight: 1
+  eyesWeight: 0
+  clampWeight: 0.5
   weightMultiplier: 1
   weightOffset: 0.8
+  blendTime: 0.3
 --- !u!114 &3719022078687902624
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1169,8 +1173,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9094070a397b38b44b8aa2838d0fcfbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  handGoal: {fileID: 4566077389392456720}
-  armSpeed: 0.3
+  hand: 1
+  target: {fileID: 4566077389392456720}
+  elbowHint: {fileID: 0}
+  blendTime: 0.6
 --- !u!1 &4243176528986271454
 GameObject:
   m_ObjectHideFlags: 0
@@ -1689,12 +1695,10 @@ MonoBehaviour:
   bellManager: {fileID: 0}
   soundManager: {fileID: 4566077390482757442}
   initialState: 0
-  idleSettings: {fileID: 11400000, guid: b5f431337252df648a8a52e82140a681, type: 2}
   walkSettings: {fileID: 11400000, guid: 855990c8915c56143b1b997cb1068db1, type: 2}
   runSettings: {fileID: 11400000, guid: d6dc549f699e06a4dbcf9d378e1fd3bc, type: 2}
   jumpSettings: {fileID: 11400000, guid: cec9022261a39d3408a2365c7138aac9, type: 2}
   fallSettings: {fileID: 11400000, guid: 25fd29aa6fa389d44ae82640cbd1a783, type: 2}
-  crouchIdleSettings: {fileID: 11400000, guid: 3601565e56a57c846b3de0eae865cdfd, type: 2}
   crouchWalkSettings: {fileID: 11400000, guid: 97f4998a2b66f0d458140cb1ccbcefe1, type: 2}
   bellIdleSettings: {fileID: 11400000, guid: 3b2d222af40d6e045ba5c1b0c444dd80, type: 2}
   fallTime: 0.3
@@ -1713,6 +1717,7 @@ MonoBehaviour:
   velocity: 4
   smoothTime: 0.3
   maxSlope: 31
+  slopeFallVelocity: 1.5
 --- !u!114 &4566077390482757450
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1741,7 +1746,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3b06e29ef81e3c49af3b516a26f2aa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  jumpHeight: 1.5
+  jumpHeight: 0.75
   jumpCooldown: 0.1
 --- !u!114 &4566077390482757440
 MonoBehaviour:
@@ -1756,8 +1761,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   crouchHeight: 1
+  keepFeetInPlace: 1
+  crouchedVelocity: 0
   cooldown: 0.5
-  obstacleLayers:
+  ceilingLayer:
     serializedVersion: 2
     m_Bits: 64
 --- !u!114 &4566077390482757442
@@ -1975,7 +1982,8 @@ MonoBehaviour:
   head: {fileID: 4566077391245056122}
   body: {fileID: 4566077390851131829}
   maxHeadAngle: 90
-  sensitivity: 7
+  sensitivity: 0.14
+  scaleByDeltaTime: 0
   flipY: 1
 --- !u!114 &4566077390851131831
 MonoBehaviour:

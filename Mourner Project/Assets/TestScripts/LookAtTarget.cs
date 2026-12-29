@@ -1,7 +1,6 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Keeps the object looking at a target.</summary>
 public class LookAtTarget : MonoBehaviour
 {
     [SerializeField] Transform target;

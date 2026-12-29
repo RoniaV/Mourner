@@ -1,7 +1,5 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public enum PlayerStates
 {
@@ -15,8 +13,9 @@ public enum PlayerStates
     BellIdle
 }
 
-[RequireComponent(typeof(CharacterFloorMovement))]
-public class PlayerFSM : FSM
+/// <summary>Builds the player state machine and connects input, locomotion, animation, audio and the bell.</summary>
+[RequireComponent(typeof(CharacterFloorMovement), typeof(CharacterJump), typeof(CharacterCrouch))]
+public class PlayerFSM : MonoBehaviour
 {
     [Header("Components")]
     [SerializeField] CharacterAim characterAim;
@@ -27,225 +26,116 @@ public class PlayerFSM : FSM
     [SerializeField] PlayerSoundManager soundManager;
     [Header("State Settings")]
     [SerializeField] PlayerStates initialState = PlayerStates.Idle;
-    [SerializeField] IdleSettings idleSettings;
     [SerializeField] WalkSettings walkSettings;
     [SerializeField] RunSettings runSettings;
     [SerializeField] JumpSettings jumpSettings;
     [SerializeField] FallSettings fallSettings;
-    [SerializeField] CrouchIdleSettings crouchIdleSettings;
     [SerializeField] CrouchWalkSettings crouchWalkSettings;
     [SerializeField] BellIdleSettings bellIdleSettings;
     [Header("Variables")]
     [SerializeField] float fallTime = 1.5f;
 
-    CharacterController characterController;
-    CharacterFloorMovement floorMovement;
-    CharacterJump characterJump;
-    CharacterGravitable characterGravitable;
-    CharacterCrouch characterCrouch;
+    // Components the states work with
+    public PlayerControls Controls { get; private set; }
+    public CharacterFloorMovement Movement { get; private set; }
+    public CharacterGravitable Gravitable { get; private set; }
+    public CharacterJump CharacterJump { get; private set; }
+    public CharacterCrouch CharacterCrouch { get; private set; }
+    public CharacterAim CharacterAim => characterAim;
+    public Transform CameraPivot => playerCamera;
+    public GameObject BellCamera => bellCamera;
+    public Animator Animator => animator;
+    public BellManager BellManager => bellManager;
+    public PlayerSoundManager SoundManager => soundManager;
 
-    PlayerControls playerControls;
+    private readonly StateMachine<PlayerFSM> machine = new StateMachine<PlayerFSM>();
+    private readonly Dictionary<PlayerStates, State<PlayerFSM>> states = new Dictionary<PlayerStates, State<PlayerFSM>>();
 
-    private State actualState;
-    //States
-    private PlayerIdle idleState;
-    private PlayerWalk walkingState;
-    private PlayerRun runningState;
-    private PlayerJump jumpState;
-    private PlayerFall fallState;
-    private CrouchIdle crouchIdleState;
-    private CrouchWalk crouchWalkState;
-    private BellIdle bellIdleState;
+    private CharacterController characterController;
+    private FootIK footIK;
+    private float fallTimer;
 
-    private float fallTimer = 0;
 
     void Awake()
     {
-        floorMovement = GetComponent<CharacterFloorMovement>();
         characterController = GetComponent<CharacterController>();
-        characterJump = GetComponent<CharacterJump>();
-        characterGravitable = GetComponent<CharacterGravitable>();
-        characterCrouch = GetComponent<CharacterCrouch>();
+        Movement = GetComponent<CharacterFloorMovement>();
+        Gravitable = GetComponent<CharacterGravitable>();
+        CharacterJump = GetComponent<CharacterJump>();
+        CharacterCrouch = GetComponent<CharacterCrouch>();
+        footIK = GetComponentInChildren<FootIK>();
 
-        playerControls = new PlayerControls();
+        Controls = new PlayerControls();
     }
 
     void Start()
     {
-        #region Initialize States
-        idleState = new PlayerIdle(
-            this,
-            idleSettings,
-            playerControls,
-            floorMovement,
-            characterAim,
-            animator,
-            soundManager
-            );
-
-        walkingState = new PlayerWalk(
-            this,
-            walkSettings,
-            playerControls,
-            transform,
-            floorMovement,
-            playerCamera,
-            characterAim,
-            soundManager
-            );
-
-        runningState = new PlayerRun(
-            this,
-            runSettings,
-            playerControls,
-            transform,
-            floorMovement,
-            playerCamera,
-            characterAim,
-            soundManager
-            );
-
-        jumpState = new PlayerJump(
-            this,
-            jumpSettings,
-            playerControls,
-            transform,
-            floorMovement,
-            playerCamera,
-            characterGravitable,
-            characterAim,
-            animator,
-            characterJump,
-            soundManager
-            );
-
-        fallState = new PlayerFall(
-            this,
-            fallSettings,
-            playerControls,
-            transform,
-            floorMovement,
-            playerCamera,
-            characterGravitable,
-            characterAim,
-            animator,
-            soundManager
-            );
-
-        crouchIdleState = new CrouchIdle(
-            this,
-            crouchIdleSettings,
-            playerControls,
-            floorMovement,
-            characterAim,
-            animator,
-            characterCrouch,
-            soundManager
-            );
-
-        crouchWalkState = new CrouchWalk(
-            this,
-            crouchWalkSettings,
-            playerControls,
-            transform,
-            floorMovement,
-            playerCamera,
-            characterAim,
-            characterCrouch,
-            animator,
-            soundManager
-            );
-
-        bellIdleState = new BellIdle(
-            this,
-            bellIdleSettings,
-            playerControls,
-            floorMovement,
-            characterAim,
-            bellManager,
-            bellCamera,
-            animator,
-            soundManager,
-            transform
-            );
-        #endregion
-
-        ChangeState((int)initialState);
-    }
-
-    void FixedUpdate()
-    {
-        actualState?.FixedUpdateState();
-    }
-
-    void Update()
-    {
-        if (playerControls.Gameplay.BellOut.WasPressedThisFrame())
-            bellManager.PutHandOut();
-        else if (playerControls.Gameplay.BellOut.WasReleasedThisFrame())
-            bellManager.PutHandIn();
-
-        actualState?.UpdateState();
-
-        animator.SetFloat("Vel", floorMovement.ActualVelocity.magnitude);
-
-        if(!characterGravitable.IsGrounded && actualState != fallState)
-        {
-            fallTimer += Time.deltaTime;
-
-            if(fallTimer >= fallTime && characterController.velocity.y < 0)
-                ChangeState((int)PlayerStates.Fall);
-        }
-        else
-            fallTimer = 0;
+        CreateStates();
+        ChangeState(initialState);
     }
 
     void OnEnable()
     {
-        playerControls.Enable();
+        Controls.Enable();
     }
 
     void OnDisable()
     {
-        playerControls.Disable();
+        Controls.Disable();
     }
 
-    public override void ChangeState(int state)
+    void Update()
     {
-        actualState?.ExitState();
+        // The bell can be taken out from any state. BellIdle takes over the hand movement.
+        if (Controls.Gameplay.BellOut.WasPressedThisFrame())
+            bellManager.PutHandOut();
+        else if (Controls.Gameplay.BellOut.WasReleasedThisFrame())
+            bellManager.PutHandIn();
 
-        switch (state)
+        machine.Update();
+
+        animator.SetFloat("Vel", Movement.ActualVelocity.magnitude);
+
+        if (footIK != null)
+            footIK.Weight = Gravitable.IsGrounded ? 1f : 0f;
+
+        CheckFall();
+    }
+
+    public void ChangeState(PlayerStates state)
+    {
+        machine.ChangeState(states[state]);
+    }
+
+    public void UpdateAim()
+    {
+        characterAim.SetAimInput(Controls.Gameplay.Aim.ReadValue<Vector2>());
+    }
+
+    private void CreateStates()
+    {
+        states[PlayerStates.Idle] = new PlayerIdle(this, machine);
+        states[PlayerStates.Walking] = new PlayerWalk(this, machine, walkSettings);
+        states[PlayerStates.Running] = new PlayerRun(this, machine, runSettings);
+        states[PlayerStates.Jump] = new PlayerJump(this, machine, jumpSettings);
+        states[PlayerStates.Fall] = new PlayerFall(this, machine, fallSettings);
+        states[PlayerStates.CrouchIdle] = new CrouchIdle(this, machine);
+        states[PlayerStates.CrouchWalk] = new CrouchWalk(this, machine, crouchWalkSettings);
+        states[PlayerStates.BellIdle] = new BellIdle(this, machine, bellIdleSettings);
+    }
+
+    private void CheckFall()
+    {
+        if (Gravitable.IsGrounded || machine.CurrentState == states[PlayerStates.Fall])
         {
-            case (int)PlayerStates.Idle:
-                actualState = idleState;
-                break;
-            case (int)PlayerStates.Walking:
-                actualState = walkingState;
-                break;
-            case (int)PlayerStates.Running:
-                actualState = runningState;
-                break;
-            case (int)PlayerStates.Jump:
-                actualState = jumpState;
-                break;
-            case (int)PlayerStates.Fall:
-                actualState = fallState;
-                break;
-            case (int)PlayerStates.CrouchIdle:
-                actualState = crouchIdleState;
-                break;
-            case (int)PlayerStates.CrouchWalk:
-                actualState = crouchWalkState;
-                break;
-            case (int)PlayerStates.BellIdle:
-                actualState = bellIdleState;
-                break;
-            default:
-                Debug.Log("Non existent state");
-                ChangeState((int)PlayerStates.Idle);
-                break;
+            fallTimer = 0f;
+            return;
         }
 
-        actualState?.EnterState();
+        // Some time off the ground is required so small bumps don't trigger the fall
+        fallTimer += Time.deltaTime;
+
+        if (fallTimer >= fallTime && characterController.velocity.y < 0f)
+            ChangeState(PlayerStates.Fall);
     }
 }

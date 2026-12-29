@@ -1,72 +1,23 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
-public class PlayerIdle : State
+/// <summary>Stands still and waits for movement or action input.</summary>
+public class PlayerIdle : GroundedState
 {
-    private IdleSettings idleSettings;
-    private PlayerControls playerControls;
-    private CharacterFloorMovement characterFloorMovement;
-    private CharacterAim characterAim;
-    private Animator animator;
-    private PlayerSoundManager soundManager;
+    public PlayerIdle(PlayerFSM owner, StateMachine<PlayerFSM> machine) : base(owner, machine) { }
 
-
-    public PlayerIdle( FSM fSM,
-        IdleSettings idleSettings,
-        PlayerControls playerControls,
-        CharacterFloorMovement characterFloorMovement,
-        CharacterAim characterAim,
-        Animator animator,
-        PlayerSoundManager soundManager
-        ) : base(fSM)
+    public override void Enter()
     {
-        this.idleSettings = idleSettings;
-        this.playerControls = playerControls;
-        this.characterFloorMovement = characterFloorMovement;
-        this.characterAim = characterAim;
-        this.animator = animator;
-        this.soundManager = soundManager;
+        StandStill();
     }
 
-    public override void EnterState()
+    public override void Update()
     {
-        Debug.Log("Enter Idle State");
+        owner.UpdateAim();
 
-        soundManager.StopFootstepSound();
-        characterFloorMovement.SetVelocity(0);
-    }
-
-    public override void ExitState()
-    {
-        Debug.Log("Exit Idle State");
-    }
-
-    public override void FixedUpdateState()
-    {
-        
-    }
-
-    public override void UpdateState()
-    {
-        characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
-
-        if (playerControls.Gameplay.Move.ReadValue<Vector2>().magnitude > 0.5f)
-        {
-            fSM.ChangeState((int)PlayerStates.Walking);
-        }
-        else if(playerControls.Gameplay.Jump.WasPressedThisFrame())
-        {
-            fSM.ChangeState((int)PlayerStates.Jump);
-        }
-        else if(playerControls.Gameplay.Crouch.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.CrouchIdle);
-        }
-        else if(playerControls.Gameplay.MoveBell.IsPressed()
-            && playerControls.Gameplay.BellOut.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.BellIdle);
-        }
+        // The character can still be crouched after falling off a ledge
+        if (owner.CharacterCrouch.Crouched)
+            owner.ChangeState(PlayerStates.CrouchIdle);
+        else if (HasMoveInput)
+            owner.ChangeState(PlayerStates.Walking);
+        else if (!TryJump() && !TryCrouch())
+            TryBell();
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 public enum PlayerSounds
@@ -8,6 +7,7 @@ public enum PlayerSounds
     Land
 }
 
+/// <summary>Plays the jump and landing sounds and footsteps with a cadence based on speed.</summary>
 [RequireComponent(typeof(AudioSource))]
 public class PlayerSoundManager : MonoBehaviour
 {
@@ -35,20 +35,10 @@ public class PlayerSoundManager : MonoBehaviour
 
     public void PlaySound(PlayerSounds soundType)
     {
-        switch(soundType)
-        {
-            case PlayerSounds.Jump:
-                audioSource.PlayOneShot(jumpSound);
-                break;
-            case PlayerSounds.Land:
-                audioSource.PlayOneShot(landSound);
-                break;
-            default:
-                Debug.Log("Non existent Player Sound");
-                break;
-        }
+        audioSource.PlayOneShot(soundType == PlayerSounds.Jump ? jumpSound : landSound);
     }
 
+    // Several states call it on enter; the flag keeps a single footstep loop
     public void PlayFootstepSound()
     {
         if (!footstepPlaying)
@@ -80,6 +70,7 @@ public class PlayerSoundManager : MonoBehaviour
             {
                 stepTimer += Time.deltaTime;
 
+                // Recalculated every frame so speed changes affect the current step
                 actualRatio = (normalizedRatio * originalVel) / actualVel;
 
                 yield return null;

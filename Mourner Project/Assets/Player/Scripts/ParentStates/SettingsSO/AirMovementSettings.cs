@@ -1,16 +1,10 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Tuning for the air states.</summary>
 public class AirMovementSettings : ScriptableObject
 {
-    [SerializeField] float movementSpeed;
-    [SerializeField] float smoothTime;
-    [SerializeField] float rotationSpeed;
-    [SerializeField] private float inertia = 0.5f;
+    [Tooltip("Approximate time the takeoff momentum takes to fade out")]
+    [SerializeField] float inertia = 0.5f;
 
-    public float MovSpeed { get { return movementSpeed; } }
-    public float SmoothTime { get { return smoothTime; } }
-    public float RotationSpeed { get { return rotationSpeed; } }
-    public float Inertia { get { return inertia; } }
+    public float Inertia => inertia;
 }

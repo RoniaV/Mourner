@@ -1,7 +1,6 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Turns the scene dark when it starts.</summary>
 public class SetLightingSettings : MonoBehaviour
 {
     [SerializeField] GameObject groundDirectionalLight;

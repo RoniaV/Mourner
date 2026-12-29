@@ -4672,12 +4672,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   handIK: {fileID: 0}
   checkCollision: {fileID: 393672283792559063}
-  movementSensitivity: 0.3
+  movementSensitivity: 0.005
   handGoal: {fileID: 0}
   maxHandMovement: 0.15
   forwardMovMultiplier: 0.5
   bell: {fileID: 393672284382854989}
-  bellCyllinderRB: {fileID: 393672283792559056}
+  clapperRigidbody: {fileID: 393672283792559056}
   bellSounds:
   - {fileID: 8300000, guid: 62a8ec09b2d696942a60f4e3ade45c63, type: 3}
 --- !u!54 &393672284382854991

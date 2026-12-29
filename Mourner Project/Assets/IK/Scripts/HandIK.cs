@@ -1,53 +1,70 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Moves a hand (and optionally the elbow) of a humanoid character towards a target, blending the IK weight smoothly.</summary>
 [RequireComponent(typeof(Animator))]
 public class HandIK : MonoBehaviour
 {
-    [SerializeField] Transform handGoal;
-    [SerializeField] float armSpeed = 1f;
+    public enum HandSide
+    {
+        Left,
+        Right
+    }
 
-    Animator animator;
+    public float Weight { get; private set; }
 
-    private float weightGoal = 0f;
-    private float weight = 0f;
-    private float weightCurrentVel = 0f;
+    [SerializeField] HandSide hand = HandSide.Right;
+    [SerializeField] Transform target;
+    [Tooltip("Optional. The elbow bends towards this point.")]
+    [SerializeField] Transform elbowHint;
+    [Tooltip("Seconds the weight takes to go from 0 to 1 (or from 1 to 0).")]
+    [SerializeField] float blendTime = 1f;
+
+    private Animator animator;
+    private float weightGoal;
+
 
     void Awake()
     {
         animator = GetComponent<Animator>();
     }
 
+    void Update()
+    {
+        // Constant rate, so a full change takes exactly blendTime
+        Weight = blendTime > 0f
+            ? Mathf.MoveTowards(Weight, weightGoal, Time.deltaTime / blendTime)
+            : weightGoal;
+    }
+
     void OnAnimatorIK(int layerIndex)
     {
-        if (animator == null) return;
+        if (target == null || Weight <= 0f)
+            return;
 
-        animator.SetIKPosition(AvatarIKGoal.RightHand, handGoal.position);
-        animator.SetIKRotation(AvatarIKGoal.RightHand, handGoal.rotation);
-        animator.SetIKPositionWeight(AvatarIKGoal.RightHand, weight);
-        animator.SetIKRotationWeight(AvatarIKGoal.RightHand, weight);
+        AvatarIKGoal goal = hand == HandSide.Left ? AvatarIKGoal.LeftHand : AvatarIKGoal.RightHand;
 
-        //Debug.Log("Hand IK Weight: " + weight);
+        animator.SetIKPosition(goal, target.position);
+        animator.SetIKRotation(goal, target.rotation);
+        animator.SetIKPositionWeight(goal, Weight);
+        animator.SetIKRotationWeight(goal, Weight);
+
+        if (elbowHint == null)
+            return;
+
+        AvatarIKHint hint = hand == HandSide.Left ? AvatarIKHint.LeftElbow : AvatarIKHint.RightElbow;
+
+        animator.SetIKHintPosition(hint, elbowHint.position);
+        animator.SetIKHintPositionWeight(hint, Weight);
     }
 
+    /// <summary>Sets the weight the hand blends to: 1 reaches the target, 0 returns to the animation.</summary>
     public void SetWeightGoal(float goal)
     {
-        weightGoal = goal;
-
-        StopAllCoroutines();
-        StartCoroutine(MoveHand());
+        weightGoal = Mathf.Clamp01(goal);
     }
 
-    private IEnumerator MoveHand()
+    public void SetTarget(Transform newTarget)
     {
-        while (Mathf.Abs(weightGoal - weight) > 0.001f)
-        {
-            weight = Mathf.SmoothDamp(weight, weightGoal, ref weightCurrentVel, armSpeed);
-
-            yield return null;
-        }
-
-        weight = weightGoal;
+        target = newTarget;
     }
 }

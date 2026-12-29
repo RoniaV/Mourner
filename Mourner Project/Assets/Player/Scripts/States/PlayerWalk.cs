@@ -1,72 +1,29 @@
-using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting;
-using UnityEngine;
-
-public class PlayerWalk : MovementState
+/// <summary>Walking movement, with transitions to running, jumping, crouching and the bell.</summary>
+public class PlayerWalk : GroundedState
 {
-    private WalkSettings walkSettings;
-    private CharacterAim characterAim;
+    private readonly WalkSettings settings;
 
-    public PlayerWalk( FSM fSM,
-        WalkSettings walkSettings,
-        PlayerControls playerControls,
-        Transform player,
-        CharacterFloorMovement characterFloorMovement,
-        Transform camera,
-        CharacterAim characterAim,
-        PlayerSoundManager soundManager
-        ) : base(fSM, walkSettings, playerControls, player, characterFloorMovement, camera, soundManager) 
+
+    public PlayerWalk(PlayerFSM owner, StateMachine<PlayerFSM> machine, WalkSettings settings) : base(owner, machine)
     {
-        this.walkSettings = walkSettings;
-        this.characterAim = characterAim;
+        this.settings = settings;
     }
 
-    public override void EnterState()
+    public override void Enter()
     {
-        base.EnterState();
-        Debug.Log("Enter Walk State");
+        StartMoving(settings);
     }
 
-    public override void ExitState()
+    public override void Update()
     {
-        base.ExitState();
-        Debug.Log("Exit Walk State");
-    }
+        Move(settings);
+        owner.UpdateAim();
 
-    public override void FixedUpdateState()
-    {
-
-    }
-
-    public override void UpdateState()
-    {
-        base.UpdateState();
-
-        characterAim.RotateCharacter(playerControls.Gameplay.Aim.ReadValue<Vector2>());
-
-        //Check for Idle transition  
-        if (inputValue.magnitude < 0.5f)
-        {
-            fSM.ChangeState((int)PlayerStates.Idle);
-        }
-        //Check for Running transition
-        else if(playerControls.Gameplay.Run.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.Running);
-        }
-        else if (playerControls.Gameplay.Jump.WasPressedThisFrame())
-        {
-            fSM.ChangeState((int)PlayerStates.Jump);
-        }
-        else if (playerControls.Gameplay.Crouch.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.CrouchIdle);
-        }
-        else if (playerControls.Gameplay.MoveBell.IsPressed()
-            && playerControls.Gameplay.BellOut.IsPressed())
-        {
-            fSM.ChangeState((int)PlayerStates.BellIdle);
-        }
+        if (!HasMoveInput)
+            owner.ChangeState(PlayerStates.Idle);
+        else if (owner.Controls.Gameplay.Run.IsPressed())
+            owner.ChangeState(PlayerStates.Running);
+        else if (!TryJump() && !TryCrouch())
+            TryBell();
     }
 }

@@ -1,10 +1,7 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
+/// <summary>Movement settings of the run state.</summary>
 [CreateAssetMenu(fileName = "RunSettings", menuName = "PlayerStates Settings/Run Settings")]
 public class RunSettings : MovementSettings
 {
-
 }

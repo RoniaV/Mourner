@@ -1,99 +1,106 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(CharacterController))]
+/// <summary>Toggles the crouch state, resizing the controller and optionally changing the movement speed.</summary>
+[RequireComponent(typeof(CharacterFloorMovement), typeof(CharacterGravitable), typeof(CharacterController))]
 public class CharacterCrouch : MonoBehaviour
 {
     public bool Crouched { get; protected set; }
 
-    [SerializeField] float crouchHeight = 1;
-    [SerializeField] float cooldown = 0.5f;
-    [SerializeField] LayerMask obstacleLayers;
+    [Tooltip("Controller height while crouched. 0 uses half of the standing height.")]
+    [SerializeField] float crouchHeight;
+    [Tooltip("Keeps the base of the capsule in place, for characters seen from outside. If disabled, the center stays put.")]
+    [SerializeField] bool keepFeetInPlace;
+    [Tooltip("Speed while crouched. 0 leaves the speed untouched.")]
+    [SerializeField] float crouchedVelocity = 1f;
+    [Tooltip("Minimum seconds between changes")]
+    [SerializeField] float cooldown;
+    [SerializeField] LayerMask ceilingLayer = ~0;
 
+    protected CharacterFloorMovement floorMovement;
+    protected CharacterGravitable charGravitable;
     protected CharacterController charController;
 
     protected float originalHeight;
-    protected bool canCrouch = true;
+
+    private Vector3 originalCenter;
+    private bool canChange = true;
+
 
     protected virtual void Awake()
     {
+        floorMovement = GetComponent<CharacterFloorMovement>();
+        charGravitable = GetComponent<CharacterGravitable>();
         charController = GetComponent<CharacterController>();
     }
 
     protected virtual void Start()
     {
         originalHeight = charController.height;
+        originalCenter = charController.center;
     }
 
-    public bool Crouch()
+    /// <summary>Crouches or stands up. Returns false during the cooldown or if there is no room to stand up.</summary>
+    public bool ChangeCrouchState()
     {
-        if (canCrouch)
-        {
-            if(Crouched)
-            {
-                RaycastHit hit;
-                if (Physics.Raycast(transform.position, Vector3.up, out hit, originalHeight + charController.skinWidth, obstacleLayers))
-                {
-                    Debug.Log("Hit: " + hit.collider.name);
-                    return false;
-                }
-            }
-
-            ChangeCrouchState();
-            return true;
-        }
-        else
+        if (!canChange || (Crouched && !CanStandUp()))
             return false;
-    }
 
-    private IEnumerator CrouchCooldown()
-    {
-        yield return new WaitForSeconds(cooldown);
-        canCrouch = true;
-    }
-
-    private void ChangeCrouchState()
-    {
-        canCrouch = false;
         Crouched = !Crouched;
+        Resize(Crouched ? GetCrouchHeight() : originalHeight);
+        ChangeVelocity();
 
-        charController.height = Crouched ? crouchHeight : originalHeight;
-        charController.center = new Vector3(0, charController.height / 2, 0);
-        StartCoroutine(CrouchCooldown());
+        if (cooldown > 0f)
+            StartCoroutine(Cooldown());
+
+        return true;
     }
 
-    void OnDrawGizmosSelected()
+    private void Resize(float height)
     {
-        if (!Application.isPlaying || !Crouched)
+        float halfDifference = (originalHeight - height) / 2f;
+        charController.height = height;
+
+        if (keepFeetInPlace)
+            charController.center = originalCenter - Vector3.up * halfDifference;
+        else
+            // The center stays put, so the collider bottom moves; the ground check follows it
+            charGravitable.SetGroundCheckOffset(halfDifference);
+    }
+
+    private void ChangeVelocity()
+    {
+        if (crouchedVelocity <= 0f)
             return;
 
-        if (charController == null)
-            return;
+        if (Crouched)
+            floorMovement.ModifyVelocity(crouchedVelocity);
+        else
+            floorMovement.ResetVelocity();
+    }
 
-        // Define the ray's origin and direction
-        Vector3 rayOrigin = transform.position;
-        Vector3 rayDirection = Vector3.up;
+    // Sweeps the top of the capsule upward, over the height it gains when standing up
+    private bool CanStandUp()
+    {
+        float radius = charController.radius * 0.95f;
+        Vector3 topSphereCenter = transform.TransformPoint(
+            charController.center + Vector3.up * (charController.height / 2f - charController.radius));
+        float difference = originalHeight - charController.height;
+        float distance = (keepFeetInPlace ? difference : difference / 2f) + charController.skinWidth;
 
-        // Calculate the ray length (original height plus skin width)
-        float rayLength = originalHeight + charController.skinWidth;
+        return !Physics.SphereCast(
+            topSphereCenter, radius, transform.up, out _, distance, ceilingLayer, QueryTriggerInteraction.Ignore);
+    }
 
-        // Perform the raycast
-        RaycastHit hit;
-        bool isHit = Physics.Raycast(rayOrigin, rayDirection, out hit, rayLength, obstacleLayers);
+    private float GetCrouchHeight()
+    {
+        return crouchHeight > 0f ? crouchHeight : originalHeight / 2f;
+    }
 
-        // Choose the color based on whether the raycast hits an obstacle
-        Gizmos.color = isHit ? Color.red : Color.green;
-
-        // Draw the ray
-        Gizmos.DrawLine(rayOrigin, rayOrigin + rayDirection * rayLength);
-
-        // If there's a hit, draw a sphere at the hit point
-        if (isHit)
-        {
-            Gizmos.DrawWireSphere(hit.point, 0.1f);
-            Gizmos.DrawLine(hit.point, hit.point + hit.normal * 0.5f); // Draw normal
-        }
+    private IEnumerator Cooldown()
+    {
+        canChange = false;
+        yield return new WaitForSeconds(cooldown);
+        canChange = true;
     }
 }
