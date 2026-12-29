@@ -10,6 +10,8 @@ public class BellManager : MonoBehaviour
     public static event Action OnHandOut;
     public static event Action OnHandIn;
 
+    public Transform Bell => bell;
+
     [SerializeField] HandIK handIK;
     [SerializeField] CheckCollisionForce checkCollision;
     [Header("Hand Settings")]

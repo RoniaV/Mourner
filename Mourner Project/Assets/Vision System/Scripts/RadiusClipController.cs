@@ -5,9 +5,12 @@ using UnityEngine;
 public class RadiusClipController : MonoBehaviour
 {
     [SerializeField] float radius = 3f;
+    [Tooltip("Width of the dissolving edge inside the circle. 0 gives a hard cut.")]
+    [SerializeField] float softness;
 
     private const string CenterProperty = "_RadiusClipCenter";
     private const string RadiusProperty = "_RadiusClipRadius";
+    private const string SoftnessProperty = "_RadiusClipSoftness";
     private const string EnabledProperty = "_RadiusClipEnabled";
 
 
@@ -15,6 +18,7 @@ public class RadiusClipController : MonoBehaviour
     {
         Shader.SetGlobalFloat(EnabledProperty, 1f);
         Shader.SetGlobalFloat(RadiusProperty, radius);
+        Shader.SetGlobalFloat(SoftnessProperty, softness);
     }
 
     void Update()
@@ -29,14 +33,21 @@ public class RadiusClipController : MonoBehaviour
 
     void OnValidate()
     {
-        // Keeps the shader updated while the radius is edited in the inspector
+        // Keeps the shader updated while the values are edited in the inspector
         Shader.SetGlobalFloat(RadiusProperty, radius);
+        Shader.SetGlobalFloat(SoftnessProperty, softness);
     }
 
     public void SetRadius(float newRadius)
     {
         radius = newRadius;
         Shader.SetGlobalFloat(RadiusProperty, radius);
+    }
+
+    public void SetSoftness(float newSoftness)
+    {
+        softness = newSoftness;
+        Shader.SetGlobalFloat(SoftnessProperty, softness);
     }
 
     void OnDrawGizmosSelected()

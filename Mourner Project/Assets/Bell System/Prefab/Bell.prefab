@@ -4657,7 +4657,9 @@ MonoBehaviour:
   target: {fileID: 0}
   offset: {x: 0, y: 0.1, z: 0}
   localOffset: 1
-  setRotation: 1
+  followRotation: 1
+  useRootRotation: 1
+  smoothTime: 0
 --- !u!114 &393672284382854979
 MonoBehaviour:
   m_ObjectHideFlags: 0
